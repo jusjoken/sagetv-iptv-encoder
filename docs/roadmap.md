@@ -55,7 +55,16 @@ tuners with guide data. Windows and Linux, with or without docker, no property-f
 
 ## v0.2 — remaining
 1. Playback check of H.264/AAC TS on the SageTV clients in use (Placeshifter/MiniClient/Vibe web).
-2. Remote mode end-to-end test against the docker encoder (path mapping, guide fetch).
+2. ~~Remote mode end-to-end test~~ done 2027-01-01: plugin in *remote* mode against the docker
+   encoder on Unraid (same `/sagetest/recordings` path on both sides, guide fetched from port
+   9090, tuners registered as `IPTV Tuner n on 192.168.0.30:901n`, lineup auto-assigned, Pluto
+   recording via START over the LAN, sizes match SageTV's view). Findings: (a) SageTV restarts
+   a recording as a new segment after ~75 s without file growth — with a pre-watchdog encoder a
+   25-min Pluto show became 8 segments; with the watchdog the stall is healed in-file within
+   ~21 s; (b) `docker start` keeps a container's original image — recreate the container after
+   pulling to actually upgrade; (c) if the "IPTV" data source already exists SageTV does not
+   kick an EPG update on lineup assignment; not needed for recording, but new channels only
+   show up at the next scheduled/forced EPG update.
 3. Channel logos via the Vibe importer (`sagetv.channel.IconDownload=true`) — check load on import.
 4. ~~Multiple sources with number blocks~~ done in 0.1.4; M3U-only (no guide) mode still to verify.
 5. ffmpeg discovery: configured path → SageTV's own `server/ffmpeg` → Vibe FFmpeg plugin → PATH;
