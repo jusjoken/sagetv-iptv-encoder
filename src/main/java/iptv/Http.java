@@ -10,7 +10,7 @@ import java.nio.file.Files;
 import java.util.zip.GZIPInputStream;
 
 /** Small fetch helper: http(s) URLs or local files, follows redirects across hosts, gunzips. */
-final class Http {
+public final class Http {
   static String userAgent = "Mozilla/5.0 (sagetv-iptv-encoder)";
 
   private Http() {}
@@ -19,7 +19,7 @@ final class Http {
     return s.startsWith("http://") || s.startsWith("https://");
   }
 
-  static byte[] fetch(String source) throws IOException {
+  public static byte[] fetch(String source) throws IOException {
     if (!isUrl(source)) {
       byte[] data = Files.readAllBytes(new File(source).toPath());
       return source.endsWith(".gz") ? gunzip(data) : data;

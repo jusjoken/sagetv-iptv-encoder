@@ -15,13 +15,37 @@ tasks.withType(JavaCompile) {
   options.encoding = 'UTF-8'
 }
 
+// Sage.jar (from any SageTV 9.2+ server dir) is needed only for the plugin classes; not redistributed.
+def sageJar = project.hasProperty('sageJar') ? file(project.sageJar) : file('lib/Sage.jar')
+
 dependencies {
+  compileOnly files(sageJar)
   testImplementation 'junit:junit:4.13.2'
 }
 
 jar {
   archiveFileName = 'sagetv-iptv-encoder.jar'
   manifest {
-    attributes 'Main-Class': 'iptv.Main', 'Implementation-Version': project.version
+    attributes 'Main-Class': 'iptv.Main', 'Implementation-Title': 'SageTV IPTV Tuner', 'Implementation-Version': project.version
+  }
+}
+
+// SageTV plugin package (JAR package type: the zip content is extracted into JARs/).
+task pluginZip(type: Zip, dependsOn: jar) {
+  archiveBaseName = 'iptvtuner'
+  archiveVersion = project.version
+  destinationDirectory = file("$buildDir/dist")
+  from(jar.archiveFile) { rename { "iptvtuner-${project.version}.jar" } }
+}
+
+task manifest(dependsOn: pluginZip) {
+  doLast {
+    def zip = pluginZip.archiveFile.get().asFile
+    def md5 = java.security.MessageDigest.getInstance('MD5').digest(zip.bytes).encodeHex().toString()
+    def out = file("$buildDir/dist/iptvtuner-dev.xml")
+    out.text = file('manifest/iptvtuner-dev.xml.template').text
+        .replace('@VERSION@', project.version.toString()).replace('@MD5@', md5)
+        .replace('@DATE@', new Date().format('yyyy.MM.dd')).replace('@ZIP@', zip.name)
+    println "Wrote ${out}"
   }
 }

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PluginRepository version="1">
+  <SageTVPlugin>
+    <Name>SageTV IPTV Tuner</Name>
+    <Identifier>iptvtuner</Identifier>
+    <Description>Turns an M3U playlist or an XMLTV guide + stream URL template into SageTV tuners. Records HTTP/HLS streams with ffmpeg, keeps channel numbers stable, writes the guide for the XMLTV import plugin and assigns the lineup to its tuners. Runs inside SageTV (no docker) or points at a remote encoder container.</Description>
+    <Author>jusjoken</Author>
+    <CreationDate>2027.01.01</CreationDate>
+    <ModificationDate>@DATE@</ModificationDate>
+    <Version>@VERSION@</Version>
+    <ResourcePath>plugins/iptvtuner</ResourcePath>
+    <Webpage>https://github.com/jusjoken/sagetv-iptv-encoder</Webpage>
+    <ServerOnly>true</ServerOnly>
+    <Dependency>
+      <Core />
+      <MinVersion>9.2.2</MinVersion>
+    </Dependency>
+    <PluginType>Standard</PluginType>
+    <ImplementationClass>iptv.plugin.IptvPlugin</ImplementationClass>
+    <Package>
+      <PackageType>JAR</PackageType>
+      <Location>file:///opt/sagetv/server/SageTVPluginsDev.d/packages/@ZIP@</Location>
+      <MD5>@MD5@</MD5>
+    </Package>
+  </SageTVPlugin>
+</PluginRepository>

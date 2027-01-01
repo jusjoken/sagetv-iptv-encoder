@@ -19,7 +19,7 @@ import java.nio.file.Paths;
 import java.util.List;
 
 /** One SageTV network-encoder tuner (one port), speaking protocol version 2. */
-final class Tuner implements AutoCloseable {
+public final class Tuner implements AutoCloseable {
   private final String tag;
   private final ServerSocket server;
   private final Lineup lineup;
@@ -40,8 +40,8 @@ final class Tuner implements AutoCloseable {
     server.bind(new InetSocketAddress(InetAddress.getByName(bind), port));
   }
 
-  int port() { return server.getLocalPort(); }
-  synchronized Recorder current() { return recording; }
+  public int port() { return server.getLocalPort(); }
+  public synchronized Recorder current() { return recording; }
   String lastChannel() { return lastChannel; }
 
   void serve() throws IOException {
@@ -164,18 +164,18 @@ final class Tuner implements AutoCloseable {
   }
 
   /** Rewrites a SageTV-side path prefix into a local directory (same rules as sagetv-test-encoder). */
-  static final class PathMapping {
+  public static final class PathMapping {
     final String prefix;
     final Path target;
     private final boolean ignoreCase;
 
-    PathMapping(String prefix, Path target) throws IOException {
+    public PathMapping(String prefix, Path target) throws IOException {
       this.prefix = prefix;
       this.target = target.toRealPath();
       this.ignoreCase = prefix.indexOf('\\') >= 0 || prefix.matches("^[A-Za-z]:.*");
     }
 
-    static PathMapping parse(String spec) throws IOException {
+    public static PathMapping parse(String spec) throws IOException {
       int eq = spec.lastIndexOf('=');
       if (eq <= 0 || eq == spec.length() - 1) throw new IllegalArgumentException("Mapping must be <prefix>=<dir>: " + spec);
       return new PathMapping(spec.substring(0, eq), Paths.get(spec.substring(eq + 1)));

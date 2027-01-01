@@ -16,7 +16,7 @@ import java.util.concurrent.TimeUnit;
  * output file, so when ffmpeg dies (stream hiccup, ad-break discontinuity) it is restarted and the
  * file simply keeps growing: SageTV never sees a halted recording.
  */
-final class Recorder {
+public final class Recorder {
   static final class Options {
     String ffmpeg = "ffmpeg";
     int maxHeight = 1080;
@@ -51,14 +51,14 @@ final class Recorder {
     worker.start();
   }
 
-  File output() { return output; }
-  Channel channel() { return channel; }
-  int restarts() { return restarts; }
-  int stalls() { return stalls; }
+  public File output() { return output; }
+  public Channel channel() { return channel; }
+  public int restarts() { return restarts; }
+  public int stalls() { return stalls; }
   String lastError() { return lastError; }
   boolean isAlive() { return worker.isAlive(); }
 
-  long size() {
+  public long size() {
     return output.length();
   }
 

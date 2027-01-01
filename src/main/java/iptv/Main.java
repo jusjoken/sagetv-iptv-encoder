@@ -2,13 +2,8 @@ package iptv;
 
 import java.io.File;
 import java.io.IOException;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.TimeUnit;
 
 public final class Main {
   private Main() {}
@@ -69,52 +64,25 @@ public final class Main {
     if ((m3u == null || m3u.isEmpty()) && (xmltv == null || template == null)) usage("need --m3u, or --xmltv with --url-template");
     if (!audio.matches("copy|ac3|mp2|aac")) usage("--audio must be copy, ac3, mp2 or aac");
 
-    Path root = Paths.get(recordingDir).toRealPath();
-    if (!java.nio.file.Files.isDirectory(root)) usage("recording dir is not a directory: " + recordingDir);
-    List<Path> roots = new ArrayList<>();
-    roots.add(root);
-    for (Tuner.PathMapping m : mappings) roots.add(m.target);
-
-    Lineup lineup = new Lineup(m3u, xmltv, template, new File(stateDir), firstChannel);
-    lineup.refresh();
-    if (lineup.channels().isEmpty()) Log.warn("main", "no channels loaded yet; will retry on the refresh schedule");
-
-    Recorder.Options ro = new Recorder.Options();
-    ro.ffmpeg = ffmpeg;
-    ro.maxHeight = maxHeight;
-    ro.audio = audio;
-    ro.stallSeconds = stallSeconds;
-
-    List<Tuner> tuners = new ArrayList<>();
-    for (String p : ports.split(",")) {
-      tuners.add(new Tuner(bind, Integer.parseInt(p.trim()), lineup, roots, mappings, ro));
-    }
-    Web web = new Web(bind, httpPort, lineup, tuners);
-    web.start();
-    Log.info("main", "web/EPG on http://" + bind + ":" + web.port() + "/ (epg.xml, channels.m3u, status)");
-
-    ScheduledExecutorService sched = Executors.newSingleThreadScheduledExecutor(r -> {
-      Thread t = new Thread(r, "refresh");
-      t.setDaemon(true);
-      return t;
-    });
-    sched.scheduleAtFixedRate(lineup::refresh, refreshHours, refreshHours, TimeUnit.HOURS);
-
-    Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-      for (Tuner t : tuners) {
-        try { t.close(); } catch (IOException ignored) { }
-      }
-      web.stop();
-    }));
-    List<Thread> threads = new ArrayList<>();
-    for (Tuner t : tuners) {
-      Log.info("main", "tuner listening on " + bind + ":" + t.port() + "; recording dir " + root);
-      Thread th = new Thread(() -> {
-        try { t.serve(); } catch (IOException e) { Log.warn("main", "tuner " + t.port() + " stopped: " + e); }
-      }, "tuner-" + t.port());
-      th.start();
-      threads.add(th);
-    }
-    for (Thread th : threads) th.join();
+    Encoder.Settings es = new Encoder.Settings();
+    es.m3u = m3u == null ? "" : m3u;
+    es.xmltv = xmltv == null ? "" : xmltv;
+    es.urlTemplate = template == null ? "" : template;
+    es.recordingDir = recordingDir;
+    es.bind = bind;
+    for (String p : ports.split(",")) es.ports.add(Integer.parseInt(p.trim()));
+    es.httpPort = httpPort;
+    es.stateDir = new File(stateDir);
+    es.firstChannel = firstChannel;
+    es.maxHeight = maxHeight;
+    es.audio = audio;
+    es.refreshHours = refreshHours;
+    es.stallSeconds = stallSeconds;
+    es.ffmpeg = ffmpeg;
+    es.mappings = mappings;
+    Encoder encoder = new Encoder(es);
+    encoder.start();
+    Runtime.getRuntime().addShutdownHook(new Thread(encoder::stop));
+    encoder.join();
   }
 }

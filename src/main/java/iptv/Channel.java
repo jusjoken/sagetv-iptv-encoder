@@ -1,10 +1,10 @@
 package iptv;
 
 /** One live channel: SageTV channel number, guide id and stream URL. */
-final class Channel {
-  final int number;
-  final String id;
-  final String name;
+public final class Channel {
+  public final int number;
+  public final String id;
+  public final String name;
   final String url;
   final String logo;
   final String group;

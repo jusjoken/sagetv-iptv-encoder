@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Map;
 
 /** The channel list with numbers, plus the rewritten guide; refreshed periodically. */
-final class Lineup {
+public final class Lineup {
   private final String m3u;
   private final String xmltv;
   private final String urlTemplate;
@@ -20,6 +20,7 @@ final class Lineup {
   private volatile byte[] epg = new byte[0];
   private volatile long epgTime;
   private volatile String lastError = "";
+  private volatile File guideFile;
 
   Lineup(String m3u, String xmltv, String urlTemplate, File stateDir, int firstChannel) {
     this.m3u = m3u;
@@ -45,6 +46,13 @@ final class Lineup {
         String xml = new String(Http.fetch(xmltv), StandardCharsets.UTF_8);
         epg = Xmltv.rewrite(xml, i).getBytes(StandardCharsets.UTF_8);
         epgTime = System.currentTimeMillis();
+        File out = guideFile;
+        if (out != null) {
+          File tmp = new File(out.getPath() + ".tmp");
+          java.nio.file.Files.write(tmp.toPath(), epg);
+          java.nio.file.Files.move(tmp.toPath(), out.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+          Log.info("epg", "guide written to " + out);
+        }
       }
       lastError = "";
     } catch (IOException | RuntimeException e) {
@@ -61,10 +69,12 @@ final class Lineup {
     }
   }
 
-  List<Channel> channels() { return channels; }
+  void setGuideFile(File f) { guideFile = f; }
+  public List<Channel> channels() { return channels; }
   byte[] epg() { return epg; }
-  long epgTime() { return epgTime; }
-  String lastError() { return lastError; }
+  public long epgTime() { return epgTime; }
+  public String lastError() { return lastError; }
+  public void refreshNow() { refresh(); }
 
   String m3u() {
     StringBuilder sb = new StringBuilder("#EXTM3U\n");
