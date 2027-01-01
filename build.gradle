@@ -16,7 +16,26 @@ tasks.withType(JavaCompile) {
 }
 
 // Sage.jar (from any SageTV 9.2+ server dir) is needed only for the plugin classes; not redistributed.
+// Use -PsageJar=/path/to/Sage.jar, copy one into lib/, or let fetchSageJar pull it from the
+// OpenSageTV Linux server release (used by CI and the Docker build).
 def sageJar = project.hasProperty('sageJar') ? file(project.sageJar) : file('lib/Sage.jar')
+def sageRelease = 'https://github.com/OpenSageTV/sagetv-linux/releases/download/v9.2.19/sagetv-server_9.2.19_amd64.tar.gz'
+
+task fetchSageJar {
+  outputs.file sageJar
+  onlyIf { !sageJar.exists() }
+  doLast {
+    def tgz = new File(temporaryDir, 'sagetv-server.tar.gz')
+    ant.get(src: sageRelease, dest: tgz, verbose: false)
+    sageJar.parentFile.mkdirs()
+    copy {
+      from(tarTree(resources.gzip(tgz))) { include 'Sage.jar' }
+      into sageJar.parentFile
+    }
+    if (!sageJar.exists()) throw new GradleException("Sage.jar not found in $sageRelease")
+  }
+}
+compileJava.dependsOn fetchSageJar
 
 dependencies {
   compileOnly files(sageJar)
