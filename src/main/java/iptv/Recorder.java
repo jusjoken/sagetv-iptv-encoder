@@ -22,6 +22,8 @@ final class Recorder {
     int maxHeight = 1080;
     String audio = "copy";
     int maxRestarts = 1000;
+    /** Restart ffmpeg when no bytes arrived for this long (0 = off). */
+    int stallSeconds = 20;
   }
 
   private final String tag;
@@ -33,6 +35,8 @@ final class Recorder {
   private volatile Process process;
   private volatile int restarts;
   private volatile String lastError = "";
+  private volatile long lastDataAt;
+  private volatile int stalls;
 
   Recorder(String tag, Channel channel, File output, Options options) {
     this.tag = tag;
@@ -50,6 +54,7 @@ final class Recorder {
   File output() { return output; }
   Channel channel() { return channel; }
   int restarts() { return restarts; }
+  int stalls() { return stalls; }
   String lastError() { return lastError; }
   boolean isAlive() { return worker.isAlive(); }
 
@@ -70,7 +75,7 @@ final class Recorder {
       }
       if (stopped) break;
       long ran = System.currentTimeMillis() - started;
-      if (ran > 60000) attempt = 0; // a healthy run resets the backoff
+      if (ran > 60000) attempt = 0; // a healthy run (or a stall after one) resets the backoff
       restarts++;
       long wait = backoff[Math.min(attempt, backoff.length - 1)];
       Log.info(tag, "restarting ffmpeg in " + wait / 1000 + " s (restart #" + restarts + ")");
@@ -82,6 +87,35 @@ final class Recorder {
         break;
       }
     }
+  }
+
+  /** Kills ffmpeg when the stream stops delivering data, so the restart loop can recover. */
+  private Thread startWatchdog(Process p) {
+    if (options.stallSeconds <= 0) return null;
+    Thread t = new Thread(() -> {
+      try {
+        while (p.isAlive()) {
+          Thread.sleep(1000);
+          long idle = System.currentTimeMillis() - lastDataAt;
+          if (idle > options.stallSeconds * 1000L) {
+            stalls++;
+            Log.warn(tag, "no data for " + idle / 1000 + " s; restarting ffmpeg (stall #" + stalls + ")");
+            p.destroyForcibly();
+            try {
+              p.getInputStream().close(); // unblock the reader even if a child kept the pipe open
+            } catch (IOException ignored) {
+              // already closed
+            }
+            return;
+          }
+        }
+      } catch (InterruptedException ignored) {
+        // recording finished normally
+      }
+    }, tag + "-watchdog");
+    t.setDaemon(true);
+    t.start();
+    return t;
   }
 
   /** Resolved master URL plus the index of the variant to record (-1 = not a master playlist). */
@@ -110,6 +144,8 @@ final class Recorder {
     cmd.addAll(Arrays.asList("-f", "mpegts", "-mpegts_copyts", "1", "pipe:1"));
     Process p = new ProcessBuilder(cmd).redirectError(ProcessBuilder.Redirect.INHERIT).start();
     process = p;
+    lastDataAt = System.currentTimeMillis();
+    Thread watchdog = startWatchdog(p);
     Log.info(tag, "ffmpeg started for channel " + channel.number + " " + channel.name + (src.program >= 0 ? " variant " + src.program : "") + " <- " + Http.strip(src.url));
     long bytes = 0;
     try (InputStream in = p.getInputStream(); OutputStream out = new FileOutputStream(output, true)) {
@@ -118,8 +154,10 @@ final class Recorder {
       while ((n = in.read(buf)) != -1) {
         out.write(buf, 0, n);
         bytes += n;
+        lastDataAt = System.currentTimeMillis();
       }
     } finally {
+      if (watchdog != null) watchdog.interrupt();
       try {
         if (!p.waitFor(5, TimeUnit.SECONDS)) p.destroyForcibly();
       } catch (InterruptedException e) {

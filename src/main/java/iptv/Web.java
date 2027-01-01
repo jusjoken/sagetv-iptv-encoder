@@ -52,7 +52,7 @@ final class Web {
       if (r != null) {
         sb.append(",\"channel\":").append(r.channel().number).append(",\"name\":\"").append(json(r.channel().name)).append('"');
         sb.append(",\"file\":\"").append(json(r.output().toString())).append("\",\"bytes\":").append(r.size());
-        sb.append(",\"restarts\":").append(r.restarts()).append(",\"lastError\":\"").append(json(r.lastError())).append('"');
+        sb.append(",\"restarts\":").append(r.restarts()).append(",\"stalls\":").append(r.stalls()).append(",\"lastError\":\"").append(json(r.lastError())).append('"');
       }
       sb.append('}');
     }

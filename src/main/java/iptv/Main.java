@@ -29,6 +29,7 @@ public final class Main {
     System.err.println("  --max-height <px>         highest HLS variant to pick (default 1080)");
     System.err.println("  --audio copy|ac3|mp2      audio handling (default copy)");
     System.err.println("  --refresh-hours <h>       playlist/guide refresh interval (default 6)");
+    System.err.println("  --stall-seconds <s>       restart ffmpeg after this long without data (default 20, 0 = off)");
     System.err.println("  --ffmpeg <executable>     default: ffmpeg on PATH");
     System.err.println("  --user-agent <ua>         User-Agent for playlist and stream requests");
     System.exit(2);
@@ -37,7 +38,7 @@ public final class Main {
   public static void main(String[] args) throws Exception {
     String m3u = null, xmltv = null, template = null, recordingDir = null;
     String ports = "9010,9011", bind = "0.0.0.0", stateDir = "state", audio = "copy", ffmpeg = "ffmpeg";
-    int httpPort = 9080, firstChannel = 1, maxHeight = 1080, refreshHours = 6;
+    int httpPort = 9080, firstChannel = 1, maxHeight = 1080, refreshHours = 6, stallSeconds = 20;
     List<Tuner.PathMapping> mappings = new ArrayList<>();
     for (int i = 0; i < args.length; i++) {
       String a = args[i];
@@ -58,6 +59,7 @@ public final class Main {
         case "--max-height": maxHeight = Integer.parseInt(v); break;
         case "--audio": audio = v; break;
         case "--refresh-hours": refreshHours = Integer.parseInt(v); break;
+        case "--stall-seconds": stallSeconds = Integer.parseInt(v); break;
         case "--ffmpeg": ffmpeg = v; break;
         case "--user-agent": Http.userAgent = v; break;
         default: usage("Unknown option " + a);
@@ -81,6 +83,7 @@ public final class Main {
     ro.ffmpeg = ffmpeg;
     ro.maxHeight = maxHeight;
     ro.audio = audio;
+    ro.stallSeconds = stallSeconds;
 
     List<Tuner> tuners = new ArrayList<>();
     for (String p : ports.split(",")) {
