@@ -39,6 +39,12 @@ tuners with guide data. Windows and Linux, with or without docker, no property-f
   with `success=true` and none of the legacy importer's NullPointerExceptions. Declared as a
   plugin dependency. Its status reported "Existing XMLTV registration preserved".
 
+- Windows (SageTV 9.2.19 on Win10, 2027-01-01): same three-step flow worked unchanged —
+  install via dev manifest, Apply (found the Vibe FFmpeg plugin's `ffmpeg.real.exe`, wrote the
+  provider file with escaped paths), graceful `Exit()` + interactive scheduled-task start,
+  `devices detected=[IPTV Tuner 1 on 127.0.0.1:9010, …]`, lineup assigned, guide imported
+  (`success=true`), a Pluto recording landed in `C:\Users\…\Videos\SageTV`.
+
 ## v0.2 — remaining
 1. Playback check of H.264/AAC TS on the SageTV clients in use (Placeshifter/MiniClient/Vibe web).
 2. Remote mode end-to-end test against the docker encoder (path mapping, guide fetch).
@@ -46,7 +52,7 @@ tuners with guide data. Windows and Linux, with or without docker, no property-f
 4. Multiple sources with number blocks; M3U-only (no guide) mode.
 5. ffmpeg discovery: configured path → SageTV's own `server/ffmpeg` → Vibe FFmpeg plugin → PATH;
    AAC-in-TS playback check on SageTV clients, AC3 option if needed.
-6. Windows install test; firewall note for remote mode.
+6. Firewall note for remote mode (Windows embedded mode verified).
 7. Release workflow (zip + SageTVPlugins manifest + MD5), docs, OpenSageTV plugin repository
    submission.
 

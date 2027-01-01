@@ -42,10 +42,15 @@ task manifest(dependsOn: pluginZip) {
   doLast {
     def zip = pluginZip.archiveFile.get().asFile
     def md5 = java.security.MessageDigest.getInstance('MD5').digest(zip.bytes).encodeHex().toString()
-    def out = file("$buildDir/dist/iptvtuner-dev.xml")
-    out.text = file('manifest/iptvtuner-dev.xml.template').text
-        .replace('@VERSION@', project.version.toString()).replace('@MD5@', md5)
-        .replace('@DATE@', new Date().format('yyyy.MM.dd')).replace('@ZIP@', zip.name)
-    println "Wrote ${out}"
+    // Dev manifests point at the package on the target server; one per layout.
+    def bases = [ 'iptvtuner-dev.xml': 'file:///opt/sagetv/server/SageTVPluginsDev.d/packages/',
+                  'iptvtuner-dev-windows.xml': 'file:///C:/Program%20Files/SageTV/SageTV/SageTVPluginsDev.d/packages/' ]
+    bases.each { name, base ->
+      def out = file("$buildDir/dist/$name")
+      out.text = file('manifest/iptvtuner-dev.xml.template').text
+          .replace('@VERSION@', project.version.toString()).replace('@MD5@', md5)
+          .replace('@DATE@', new Date().format('yyyy.MM.dd')).replace('@LOCATION@', base + zip.name)
+      println "Wrote ${out}"
+    }
   }
 }
