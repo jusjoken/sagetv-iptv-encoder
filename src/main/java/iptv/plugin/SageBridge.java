@@ -87,6 +87,21 @@ final class SageBridge {
     return r == null ? "" : r.toString();
   }
 
+  /** Resets the data source for the provider and wakes the EPG thread; false if SageTV has no such source yet. */
+  static boolean forceEpgUpdate(long providerId) {
+    try {
+      sage.EPG epg = sage.EPG.getInstance();
+      sage.EPGDataSource ds = epg.getSourceForProviderID(providerId);
+      if (ds == null) return false;
+      ds.reset();
+      epg.kick();
+      return true;
+    } catch (RuntimeException | LinkageError e) {
+      iptv.Log.warn("plugin", "could not trigger an EPG update: " + e);
+      return false;
+    }
+  }
+
   static boolean assignLineup(String input, String provider) {
     return Boolean.TRUE.equals(api("ConfigureInputForEPGDataLineup", input, provider));
   }

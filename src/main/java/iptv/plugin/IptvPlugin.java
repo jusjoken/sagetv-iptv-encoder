@@ -34,6 +34,8 @@ public final class IptvPlugin implements sage.SageTVPlugin {
   /** Per-source keys for sources 2..n are these with an "_n" suffix, e.g. m3u_2. */
   static final String[] SOURCE_KEYS = { M3U, XMLTV, URL_TEMPLATE, FIRST_CHANNEL };
   static final int MAX_SOURCES = 9;
+  /** Provider id used in the XMLTV provider file; SageTV's EPG data source carries the same id. */
+  static final long PROVIDER_ID = 310;
   /** Internal: "name@host:port" entries this plugin has registered, so mode/host/port changes can retire them. */
   static final String REGISTERED = "registered_tuners";
   static final String[] SETTINGS_HEAD = { MODE, M3U, XMLTV, URL_TEMPLATE, SOURCES };
@@ -232,7 +234,7 @@ public final class IptvPlugin implements sage.SageTVPlugin {
     File guide = new File(GUIDE_FILE).getAbsoluteFile();
     String text = "# Written by the SageTV IPTV Tuner plugin; edit its settings instead of this file.\n"
         + "provider.name=" + PROVIDER_NAME + "\n"
-        + "provider.id=310\n"
+        + "provider.id=" + PROVIDER_ID + "\n"
         + "xmltv.files=" + guide.getPath().replace("\\", "\\\\") + "\n"
         + "xmltv.channel.NumberTag=display-name\n"
         + "xmltv.channel.NumberTagIndex=1\n"
@@ -293,6 +295,15 @@ public final class IptvPlugin implements sage.SageTVPlugin {
     } catch (RuntimeException e) {
       Log.warn("plugin", "lineup assignment failed: " + e.getMessage());
     }
+  }
+
+  /**
+   * Makes SageTV re-import our guide now. A data source that already exists is only refreshed on
+   * SageTV's own schedule (hours away), so channels added on Apply would otherwise not show up.
+   * Not called at startup: a boot must not trigger a full import every time.
+   */
+  private void forceGuideImport() {
+    if (SageBridge.forceEpgUpdate(PROVIDER_ID)) Log.info("plugin", "asked SageTV to re-import the guide now");
   }
 
   private void fetchRemoteGuide(String host) {
@@ -383,12 +394,12 @@ public final class IptvPlugin implements sage.SageTVPlugin {
   public void setConfigValue(String k, String v) {
     switch (k) {
       case APPLY:
-        if (background != null && configured()) background.submit(this::startEncoder);
+        if (background != null && configured()) background.submit(() -> { startEncoder(); forceGuideImport(); });
         else status = "Enter a playlist (M3U) or guide + URL template first";
         return;
       case REFRESH_GUIDE:
-        if (encoder != null) background.submit(() -> encoder.lineup().refreshNow());
-        else if (!embedded()) background.submit(() -> fetchRemoteGuide(get(REMOTE_HOST, "").trim()));
+        if (encoder != null) background.submit(() -> { encoder.lineup().refreshNow(); forceGuideImport(); });
+        else if (!embedded()) background.submit(() -> { fetchRemoteGuide(get(REMOTE_HOST, "").trim()); forceGuideImport(); });
         return;
       case STATUS: case STATUS_TUNERS:
         return;
