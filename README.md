@@ -67,6 +67,22 @@ An Unraid template is in `unraid/`.
    then choose the XMLTV lineup in the guide setup and assign it to the IPTV tuners.
 3. Favorites record like on any tuner. Channel numbers stay stable; new channels get new numbers.
 
+XMLTV import plugin 3.1 quirks found while testing (all harmless once known):
+- A main `xmltv.properties` **must exist** (e.g. `configurations=xmltv_IPTV.xmltv.properties`),
+  otherwise `getProviders()` fails with a NullPointerException before its log is initialised.
+  Restart SageTV after adding it (the failure is cached).
+- `provider.id` must be 1–999 (it becomes part of SageTV's station ids).
+- The lineup can be assigned without the UI: `ConfigureInputForEPGDataLineup("<input name>", "IPTV")`
+  via the sagex API; `GetLineupsForZipCodeFromEPGServer("00000")` lists the XMLTV providers.
+- Re-parsing the same guide logs one NullPointerException per channel element (channel objects
+  are reused with their display-name lists cleared); programmes still import.
+- The importer reports an epoch-zero original air date / year 1970 for programmes without a
+  date; consumers should treat dates near the epoch as unknown.
+
+Verified 2026-12-31 with SageTV 9.2.19: Pluto TV Canada lineup of 257 channels imported, a
+timed recording on channel 3 produced `MPEG2-TS[H.264 720p@30fps, AAC 48kHz Stereo]` that SageTV
+parsed, Commercial Detector processed and SageTV Librarian relocated into Emby/Plex.
+
 ## Protocol
 
 Network encoder protocol v2: `VERSION NOOP TUNE AUTOTUNE AUTOSCAN AUTOINFOSCAN START
