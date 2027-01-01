@@ -15,7 +15,8 @@ public class RecorderTest {
     Assume.assumeTrue(!System.getProperty("os.name").toLowerCase().contains("win"));
     File dir = Files.createTempDirectory("iptv-rec").toFile();
     File fake = new File(dir, "fake-ffmpeg.sh");
-    Files.write(fake.toPath(), ("#!/bin/sh\nhead -c 1000 /dev/zero\nexec sleep 30\n").getBytes());
+    File args = new File(dir, "args.log");
+    Files.write(fake.toPath(), ("#!/bin/sh\necho \"$@\" >> '" + args.getAbsolutePath() + "'\nhead -c 1000 /dev/zero\nexec sleep 30\n").getBytes());
     Files.setPosixFilePermissions(fake.toPath(), PosixFilePermissions.fromString("rwxr-xr-x"));
     Recorder.Options o = new Recorder.Options();
     o.ffmpeg = fake.getAbsolutePath();
@@ -28,6 +29,13 @@ public class RecorderTest {
       while (System.currentTimeMillis() < deadline && r.stalls() < 2) Thread.sleep(200);
       assertTrue("watchdog did not fire twice (stalls=" + r.stalls() + ")", r.stalls() >= 2);
       assertTrue("file did not keep growing: " + out.length(), out.length() >= 2000);
+      java.util.List<String> runs = Files.readAllLines(args.toPath());
+      assertTrue("expected at least two ffmpeg runs, got " + runs.size(), runs.size() >= 2);
+      assertFalse("first run must not offset timestamps", runs.get(0).contains("-output_ts_offset"));
+      java.util.regex.Matcher m = java.util.regex.Pattern.compile("-output_ts_offset (\\d+\\.\\d+)").matcher(runs.get(1));
+      assertTrue("restart must offset timestamps by the elapsed time: " + runs.get(1), m.find());
+      assertTrue("offset should be at least the stall time", Double.parseDouble(m.group(1)) >= 2.0);
+      assertTrue(runs.get(1).contains("+initial_discontinuity"));
     } finally {
       r.stop();
       for (File f : dir.listFiles()) f.delete();

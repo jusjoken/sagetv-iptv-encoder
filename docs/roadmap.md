@@ -55,6 +55,12 @@ tuners with guide data. Windows and Linux, with or without docker, no property-f
 
 ## v0.2 — remaining
 1. Playback check of H.264/AAC TS on the SageTV clients in use (Placeshifter/MiniClient/Vibe web).
+   First finding (Vibe web client, 2027-01-01): a file with in-file ffmpeg restarts failed on seek —
+   every restarted ffmpeg re-based its timestamps to 0, so the file had backward PTS jumps of up to
+   −328 s (`illegal reordering_of_pic_nums_idc`, exit 69 after seeking into the splice). Fixed in
+   0.1.7: restarts pass `-output_ts_offset <elapsed wall-clock>` + `+initial_discontinuity`, so
+   timestamps stay monotonic and a stall becomes a forward gap. Files recorded before 0.1.7 that
+   contain a restart keep the flaw. Clean single-run files and multi-part recordings played fine.
 2. ~~Remote mode end-to-end test~~ done 2027-01-01: plugin in *remote* mode against the docker
    encoder on Unraid (same `/sagetest/recordings` path on both sides, guide fetched from port
    9090, tuners registered as `IPTV Tuner n on 192.168.0.30:901n`, lineup auto-assigned, Pluto

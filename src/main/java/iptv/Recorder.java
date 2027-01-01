@@ -37,6 +37,8 @@ public final class Recorder {
   private volatile String lastError = "";
   private volatile long lastDataAt;
   private volatile int stalls;
+  /** Wall clock of the first ffmpeg start; later starts offset their timestamps by the elapsed time. */
+  private volatile long firstStartAt;
 
   Recorder(String tag, Channel channel, File output, Options options) {
     this.tag = tag;
@@ -141,7 +143,19 @@ public final class Recorder {
     } else {
       cmd.addAll(Arrays.asList("-c:a", options.audio, "-b:a", "192k", "-ar", "48000"));
     }
-    cmd.addAll(Arrays.asList("-f", "mpegts", "-mpegts_copyts", "1", "pipe:1"));
+    cmd.addAll(Arrays.asList("-f", "mpegts", "-mpegts_copyts", "1"));
+    // Every ffmpeg run re-bases its output timestamps to 0. Appending a restarted run to the same
+    // file would make the PTS jump backwards (minutes), which breaks timestamp-based seeking and
+    // duration in SageTV and in transcoding players. Offsetting by the wall-clock time since the
+    // recording began keeps timestamps monotonic; a stall becomes a forward gap instead.
+    long now = System.currentTimeMillis();
+    if (firstStartAt == 0) firstStartAt = now;
+    double offset = (now - firstStartAt) / 1000.0;
+    if (offset > 0) {
+      cmd.addAll(Arrays.asList("-output_ts_offset", String.format(java.util.Locale.ROOT, "%.3f", offset),
+          "-mpegts_flags", "+initial_discontinuity"));
+    }
+    cmd.add("pipe:1");
     Process p = new ProcessBuilder(cmd).redirectError(ProcessBuilder.Redirect.INHERIT).start();
     process = p;
     lastDataAt = System.currentTimeMillis();
