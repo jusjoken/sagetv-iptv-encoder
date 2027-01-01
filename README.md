@@ -1,0 +1,85 @@
+# SageTV IPTV Encoder
+
+A **network encoder** for SageTV that records live IPTV/HTTP streams. SageTV treats it like any
+other tuner: you assign a lineup, set favorites, and it records. No OpenDCT, no hand-edited
+property files.
+
+- Input: an **M3U playlist** (`#EXTINF` with `tvg-id`, optional `tvg-chno`), *or* an **XMLTV guide
+  plus a URL template** for services that publish a guide but no playlist
+  (e.g. `https://jmp2.uk/plu-{id}.m3u8` for Pluto TV).
+- One tuner per listening port (default two). Channel numbers are assigned once and kept stable
+  across restarts and playlist changes.
+- Recording: ffmpeg copies the best HLS variant (video + audio, no subtitles) to MPEG-TS. ffmpeg
+  writes to a pipe and the encoder appends to the file, so if the stream hiccups ffmpeg is
+  restarted and the file keeps growing — SageTV never sees a halted recording.
+- Guide: the XMLTV is rewritten so every channel's first `<display-name>` is its SageTV channel
+  number and served at `http://encoder:9080/epg.xml` for the SageTV **XMLTV import plugin**.
+  `/channels.m3u` and `/status` are also served; `/` shows a status page.
+
+Status: early (0.1). Tested with Pluto TV Canada via `i.mjh.nz` guide + `jmp2.uk` redirector.
+
+## Run
+
+```text
+java -jar sagetv-iptv-encoder.jar [options]
+  --m3u <url|file>          playlist
+  --xmltv <url|file>        XMLTV guide (.xml or .xml.gz); served rewritten at /epg.xml
+  --url-template <tmpl>     build the playlist from the XMLTV channel ids, {id} is replaced
+  --recording-dir <dir>     directory SageTV records into (required)
+  --ports <p1,p2,...>       one tuner per port (default 9010,9011)
+  --http-port <port>        web/EPG port (default 9080)
+  --bind <address>          listen address (default 0.0.0.0)
+  --map <prefix>=<dir>      rewrite SageTV-side paths (Windows/UNC prefixes OK); repeatable
+  --state-dir <dir>         channel-number persistence (default ./state)
+  --first-channel <n>       first number for channels without tvg-chno (default 1)
+  --max-height <px>         highest HLS variant to pick (default 1080)
+  --audio copy|ac3|mp2|aac  audio handling (default copy)
+  --refresh-hours <h>       playlist/guide refresh interval (default 6)
+  --ffmpeg <executable>     default: ffmpeg on PATH
+  --user-agent <ua>
+```
+
+Example (Pluto TV Canada):
+
+```sh
+java -jar sagetv-iptv-encoder.jar --xmltv https://i.mjh.nz/PlutoTV/ca.xml.gz \
+  --url-template "https://jmp2.uk/plu-{id}.m3u8" --recording-dir /var/tv --ports 9010,9011
+```
+
+Docker: `ghcr.io/jusjoken/sagetv-iptv-encoder:latest`, configured through the environment
+(`M3U`, `XMLTV`, `URL_TEMPLATE`, `PORTS`, `HTTP_PORT`, `RECORDING_DIR`, `STATE_DIR`, `MAPPINGS`,
+`FIRST_CHANNEL`, `MAX_HEIGHT`, `AUDIO`, `REFRESH_HOURS`, `USER_AGENT`). Mount SageTV's recording
+directory at the **same container path SageTV uses** and run with `--user <PUID>:<PGID>`.
+An Unraid template is in `unraid/`.
+
+## SageTV setup
+
+1. **Tuners** — with `network_encoder_discovery=false`, add each port as a network encoder in
+   Setup → Video Sources (`host:9010`, `host:9011`), or add `mmc/encoders/…` property blocks
+   (see the sagetv-librarian docs) while SageTV is stopped.
+2. **Guide** — install the XMLTV import plugin
+   ([jzhvymetal/SageTv_XMLTVImportPlugin](https://github.com/jzhvymetal/SageTv_XMLTVImportPlugin)):
+   copy its jar to `JARs/`, create `xmltv_IPTV.properties` in the server folder pointing at
+   `http://encoder:9080/epg.xml` with the channel number taken from the first `display-name`,
+   set `epg/epg_import_plugin=xmltv.XMLTVImportPlugin` in `Sage.properties` (SageTV stopped),
+   then choose the XMLTV lineup in the guide setup and assign it to the IPTV tuners.
+3. Favorites record like on any tuner. Channel numbers stay stable; new channels get new numbers.
+
+## Protocol
+
+Network encoder protocol v2: `VERSION NOOP TUNE AUTOTUNE AUTOSCAN AUTOINFOSCAN START
+GET_FILE_SIZE GET_SIZE STOP`. `START` carries SageTV's channel *number*, which is mapped to the
+stream URL; the file path must be absolute and inside the recording directory (or a `--map`
+target); an existing non-empty file is never overwritten.
+
+## Known limitations
+
+- Ad-stitched HLS (Pluto) produces timestamp discontinuities at ad pods and at ffmpeg restarts;
+  players cope, reported durations can be off.
+- No discovery/`PROPERTIES` yet (tuners are added manually), no `SWITCH`/`BUFFER`.
+- Some services require accounts or tokens; use a local proxy (e.g. FastChannels, TVHeadend,
+  Dispatcharr) that produces a plain M3U + XMLTV and point this encoder at it.
+
+## License
+
+Apache License 2.0. FFmpeg is a separate dependency and is not distributed with this project.

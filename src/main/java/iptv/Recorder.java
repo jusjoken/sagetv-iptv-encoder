@@ -1,0 +1,196 @@
+package iptv;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.concurrent.TimeUnit;
+
+/**
+ * Records one channel to one file. ffmpeg writes MPEG-TS to a pipe and this class appends it to the
+ * output file, so when ffmpeg dies (stream hiccup, ad-break discontinuity) it is restarted and the
+ * file simply keeps growing: SageTV never sees a halted recording.
+ */
+final class Recorder {
+  static final class Options {
+    String ffmpeg = "ffmpeg";
+    int maxHeight = 1080;
+    String audio = "copy";
+    int maxRestarts = 1000;
+  }
+
+  private final String tag;
+  private final Channel channel;
+  private final File output;
+  private final Options options;
+  private final Thread worker;
+  private volatile boolean stopped;
+  private volatile Process process;
+  private volatile int restarts;
+  private volatile String lastError = "";
+
+  Recorder(String tag, Channel channel, File output, Options options) {
+    this.tag = tag;
+    this.channel = channel;
+    this.output = output;
+    this.options = options;
+    this.worker = new Thread(this::run, "recorder-" + tag);
+    this.worker.setDaemon(true);
+  }
+
+  void start() {
+    worker.start();
+  }
+
+  File output() { return output; }
+  Channel channel() { return channel; }
+  int restarts() { return restarts; }
+  String lastError() { return lastError; }
+  boolean isAlive() { return worker.isAlive(); }
+
+  long size() {
+    return output.length();
+  }
+
+  private void run() {
+    long[] backoff = { 1000, 2000, 5000, 10000, 15000 };
+    int attempt = 0;
+    while (!stopped && attempt <= options.maxRestarts) {
+      long started = System.currentTimeMillis();
+      try {
+        runOnce();
+      } catch (IOException e) {
+        lastError = e.getMessage();
+        if (!stopped) Log.warn(tag, "ffmpeg failed: " + e.getMessage());
+      }
+      if (stopped) break;
+      long ran = System.currentTimeMillis() - started;
+      if (ran > 60000) attempt = 0; // a healthy run resets the backoff
+      restarts++;
+      long wait = backoff[Math.min(attempt, backoff.length - 1)];
+      Log.info(tag, "restarting ffmpeg in " + wait / 1000 + " s (restart #" + restarts + ")");
+      attempt++;
+      try {
+        Thread.sleep(wait);
+      } catch (InterruptedException e) {
+        Thread.currentThread().interrupt();
+        break;
+      }
+    }
+  }
+
+  /** Resolved master URL plus the index of the variant to record (-1 = not a master playlist). */
+  static final class Source {
+    final String url;
+    final int program;
+    Source(String url, int program) { this.url = url; this.program = program; }
+  }
+
+  private void runOnce() throws IOException {
+    Source src = select(channel.url);
+    String v = src.program >= 0 ? "0:p:" + src.program + ":v:0" : "0:v:0";
+    String a = src.program >= 0 ? "0:p:" + src.program + ":a:0?" : "0:a:0?";
+    List<String> cmd = new ArrayList<>();
+    cmd.add(options.ffmpeg);
+    cmd.addAll(Arrays.asList("-hide_banner", "-loglevel", "error", "-nostdin",
+        "-user_agent", Http.userAgent,
+        "-reconnect", "1", "-reconnect_streamed", "1", "-reconnect_delay_max", "5",
+        "-fflags", "+genpts+discardcorrupt",
+        "-i", src.url, "-map", v, "-map", a, "-sn", "-dn", "-c:v", "copy"));
+    if ("copy".equals(options.audio)) {
+      cmd.addAll(Arrays.asList("-c:a", "copy"));
+    } else {
+      cmd.addAll(Arrays.asList("-c:a", options.audio, "-b:a", "192k", "-ar", "48000"));
+    }
+    cmd.addAll(Arrays.asList("-f", "mpegts", "-mpegts_copyts", "1", "pipe:1"));
+    Process p = new ProcessBuilder(cmd).redirectError(ProcessBuilder.Redirect.INHERIT).start();
+    process = p;
+    Log.info(tag, "ffmpeg started for channel " + channel.number + " " + channel.name + (src.program >= 0 ? " variant " + src.program : "") + " <- " + Http.strip(src.url));
+    long bytes = 0;
+    try (InputStream in = p.getInputStream(); OutputStream out = new FileOutputStream(output, true)) {
+      byte[] buf = new byte[188 * 512];
+      int n;
+      while ((n = in.read(buf)) != -1) {
+        out.write(buf, 0, n);
+        bytes += n;
+      }
+    } finally {
+      try {
+        if (!p.waitFor(5, TimeUnit.SECONDS)) p.destroyForcibly();
+      } catch (InterruptedException e) {
+        p.destroyForcibly();
+        Thread.currentThread().interrupt();
+      }
+    }
+    int code = p.exitValue();
+    if (!stopped && code != 0) throw new IOException("ffmpeg exited with code " + code + " after " + bytes + " bytes");
+    if (!stopped) throw new IOException("stream ended after " + bytes + " bytes");
+  }
+
+  /**
+   * For an HLS master playlist, picks the highest-bandwidth variant within maxHeight and returns
+   * its index (ffmpeg exposes variants as programs 0..n-1 in playlist order, each with the shared
+   * audio renditions attached). Non-master sources are used as they are.
+   */
+  Source select(String source) {
+    try {
+      String resolved = Http.resolve(source);
+      String text = new String(Http.fetch(resolved), StandardCharsets.UTF_8);
+      if (!text.contains("#EXT-X-STREAM-INF")) return new Source(resolved, -1);
+      String[] lines = text.split("\\r?\\n");
+      int index = -1, best = -1;
+      long bestBw = -1;
+      for (int i = 0; i < lines.length - 1; i++) {
+        if (!lines[i].startsWith("#EXT-X-STREAM-INF")) continue;
+        index++;
+        long bw = attr(lines[i], ",BANDWIDTH");
+        if (bw == 0) bw = attr(lines[i], ":BANDWIDTH");
+        int height = 0;
+        int r = lines[i].indexOf("RESOLUTION=");
+        if (r >= 0) {
+          String res = lines[i].substring(r + 11).split("[,\\s]")[0];
+          int x = res.indexOf('x');
+          if (x > 0) height = Integer.parseInt(res.substring(x + 1).replaceAll("[^0-9]", ""));
+        }
+        if (height > options.maxHeight && options.maxHeight > 0) continue;
+        if (bw > bestBw) {
+          bestBw = bw;
+          best = index;
+        }
+      }
+      return new Source(resolved, best);
+    } catch (IOException | RuntimeException e) {
+      Log.warn(tag, "variant selection failed, using the source URL: " + e.getMessage());
+      return new Source(source, -1);
+    }
+  }
+
+  private static long attr(String line, String name) {
+    int i = line.indexOf(name + "=");
+    if (i < 0) return 0;
+    String v = line.substring(i + name.length() + 1).split("[,\\s]")[0];
+    try {
+      return Long.parseLong(v);
+    } catch (NumberFormatException e) {
+      return 0;
+    }
+  }
+
+  void stop() {
+    stopped = true;
+    Process p = process;
+    if (p != null) p.destroy();
+    try {
+      worker.join(10000);
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+    }
+    if (p != null && p.isAlive()) p.destroyForcibly();
+    Log.info(tag, "stopped; " + size() + " bytes written to " + output);
+  }
+}

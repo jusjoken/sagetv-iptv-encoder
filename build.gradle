@@ -1,0 +1,27 @@
+plugins {
+  id 'java'
+}
+
+version = '0.1.0'
+
+repositories {
+  mavenCentral()
+}
+
+sourceCompatibility = JavaVersion.VERSION_1_8
+targetCompatibility = JavaVersion.VERSION_1_8
+tasks.withType(JavaCompile) {
+  options.release = 8
+  options.encoding = 'UTF-8'
+}
+
+dependencies {
+  testImplementation 'junit:junit:4.13.2'
+}
+
+jar {
+  archiveFileName = 'sagetv-iptv-encoder.jar'
+  manifest {
+    attributes 'Main-Class': 'iptv.Main', 'Implementation-Version': project.version
+  }
+}
