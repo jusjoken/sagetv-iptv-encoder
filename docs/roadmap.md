@@ -116,9 +116,11 @@ tuners with guide data. Windows and Linux, with or without docker, no property-f
      *Tuner status* shows the reason next to a 0 MB recording. Earlier: HTML/empty responses in
      place of playlists/guides give clear errors; Status shows source load errors; a failing
      source keeps its last good channels; watchdog + back-off verified against real Pluto stalls.
-   - Still to exercise with a local misbehaving-source fixture: slow/truncated downloads,
-     redirect loops, invalid TLS, 403-after-N-minutes token expiry, connection closed every 30 s,
-     audio-only / wrong codec for `copy`.
+   - Also covered: redirect loops ("Too many redirects") and 5xx on fetch are reported, not hung
+     (unit-tested against a local HTTP fixture); audio-only entries (radio) record audio instead
+     of failing the stream map (video map is optional); token expiry mid-stream re-resolves the
+     playlist URL on every restart. Still to exercise: slow/truncated downloads, invalid TLS,
+     connection closed every 30 s, wrong codec for `copy`.
 8. Release workflow (zip + SageTVPlugins manifest + MD5), docs, OpenSageTV plugin repository
    submission.
 

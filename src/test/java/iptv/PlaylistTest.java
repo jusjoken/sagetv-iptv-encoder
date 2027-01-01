@@ -102,6 +102,31 @@ public class PlaylistTest {
     }
   }
 
+  @Test
+  public void redirectLoopsAndServerErrorsAreReportedNotHung() throws Exception {
+    com.sun.net.httpserver.HttpServer http = com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1", 0), 0);
+    http.createContext("/loop", ex -> { ex.getResponseHeaders().add("Location", "/loop"); ex.sendResponseHeaders(302, -1); ex.close(); });
+    http.createContext("/down", ex -> { ex.sendResponseHeaders(503, -1); ex.close(); });
+    http.start();
+    String base = "http://127.0.0.1:" + http.getAddress().getPort();
+    try {
+      try {
+        Http.fetch(base + "/loop");
+        fail("expected a redirect loop error");
+      } catch (java.io.IOException e) {
+        assertTrue(e.getMessage(), e.getMessage().startsWith("Too many redirects"));
+      }
+      try {
+        Playlist.load(base + "/down", "", "");
+        fail("expected an HTTP error");
+      } catch (java.io.IOException e) {
+        assertTrue(e.getMessage(), e.getMessage().startsWith("HTTP 503"));
+      }
+    } finally {
+      http.stop(0);
+    }
+  }
+
   private static Channel ch(String id, int n) {
     return new Channel(n, id, id, "http://u/" + id, "", "");
   }

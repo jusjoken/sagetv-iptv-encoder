@@ -144,7 +144,8 @@ public final class Recorder {
 
   private void runOnce() throws IOException {
     Source src = select(channel.url);
-    String v = src.program >= 0 ? "0:p:" + src.program + ":v:0" : "0:v:0";
+    // Both maps optional: radio entries (audio only) record instead of failing the stream map.
+    String v = src.program >= 0 ? "0:p:" + src.program + ":v:0?" : "0:v:0?";
     String a = src.program >= 0 ? "0:p:" + src.program + ":a:0?" : "0:a:0?";
     List<String> cmd = new ArrayList<>();
     cmd.add(options.ffmpeg);
