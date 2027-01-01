@@ -79,12 +79,23 @@ final class Playlist {
 
   static List<Channel> load(String m3u, String xmltv, String urlTemplate) throws IOException {
     if (m3u != null && !m3u.isEmpty()) {
-      return parseM3u(new String(Http.fetch(m3u), StandardCharsets.UTF_8));
+      String text = new String(Http.fetch(m3u), StandardCharsets.UTF_8);
+      if (!text.contains("#EXTINF")) throw new IOException("not an M3U playlist (no #EXTINF lines): " + describe(text));
+      return parseM3u(text);
     }
     if (xmltv != null && urlTemplate != null && !xmltv.isEmpty() && !urlTemplate.isEmpty()) {
-      return fromXmltv(new String(Http.fetch(xmltv), StandardCharsets.UTF_8), urlTemplate);
+      String xml = new String(Http.fetch(xmltv), StandardCharsets.UTF_8);
+      if (!xml.contains("<channel")) throw new IOException("not an XMLTV guide (no <channel> elements): " + describe(xml));
+      return fromXmltv(xml, urlTemplate);
     }
     throw new IOException("Need a playlist (M3U), or a guide (XMLTV) together with a stream URL template");
+  }
+
+  /** Short, single-line summary of an unexpected document for error messages. */
+  static String describe(String text) {
+    String t = text.trim().replaceAll("\\s+", " ");
+    if (t.regionMatches(true, 0, "<!doctype html", 0, 14) || t.regionMatches(true, 0, "<html", 0, 5)) return "HTML page (login or error page?)";
+    return t.isEmpty() ? "empty response" : "starts with \"" + t.substring(0, Math.min(40, t.length())) + "\"";
   }
 
   static String unescape(String s) {

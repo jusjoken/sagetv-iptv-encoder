@@ -68,6 +68,23 @@ public class PlaylistTest {
     assertTrue(out.trim().endsWith("</tv>"));
   }
 
+  @Test
+  public void rejectsHtmlInsteadOfPlaylistWithAClearMessage() throws Exception {
+    File f = File.createTempFile("login", ".m3u");
+    try {
+      Files.write(f.toPath(), "<!DOCTYPE html><html><body>Please log in</body></html>".getBytes("UTF-8"));
+      try {
+        Playlist.load(f.getPath(), "", "");
+        fail("expected an IOException");
+      } catch (java.io.IOException e) {
+        assertTrue(e.getMessage(), e.getMessage().contains("not an M3U playlist"));
+        assertTrue(e.getMessage(), e.getMessage().contains("HTML page"));
+      }
+    } finally {
+      f.delete();
+    }
+  }
+
   private static Channel ch(String id, int n) {
     return new Channel(n, id, id, "http://u/" + id, "", "");
   }

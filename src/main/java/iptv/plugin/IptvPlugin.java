@@ -153,7 +153,10 @@ public final class IptvPlugin implements sage.SageTVPlugin {
         if (!Ffmpeg.works(s.ffmpeg)) Log.warn("plugin", "ffmpeg at '" + s.ffmpeg + "' cannot read https streams; set the ffmpeg setting");
         encoder = new Encoder(s);
         encoder.start();
-        status = encoder.lineup().channels().size() + " channels; embedded tuners on " + tunerHosts();
+        int n = encoder.lineup().channels().size();
+        String err = encoder.lineup().lastError();
+        status = (n == 0 && !err.isEmpty() ? "ERROR: no channels loaded - " + err : n + " channels")
+            + (n > 0 && !err.isEmpty() ? " (partial: " + err + ")" : "") + "; embedded tuners on " + tunerHosts();
       } else {
         String host = get(REMOTE_HOST, "").trim();
         if (host.isEmpty()) throw new IOException("remote mode needs the encoder host");
