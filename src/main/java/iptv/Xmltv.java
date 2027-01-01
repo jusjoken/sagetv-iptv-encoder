@@ -6,8 +6,8 @@ import java.util.regex.Pattern;
 
 /**
  * Rewrites an XMLTV document so SageTV's XMLTV import plugin gets the encoder's channel numbers:
- * each kept channel starts with a display-name holding the number, and channels/programmes not in
- * the lineup are dropped.
+ * each kept channel's first display-name is its number (original names follow), and
+ * channels/programmes not in the lineup are dropped.
  */
 final class Xmltv {
   private static final Pattern HEADER = Pattern.compile("^(.*?<tv[^>]*>)", Pattern.DOTALL);
@@ -28,8 +28,7 @@ final class Xmltv {
       channels++;
       out.append("  <channel id=\"").append(Playlist.escape(ch.id)).append("\">\n");
       out.append("    <display-name>").append(ch.number).append("</display-name>\n");
-      out.append("    <display-name>").append(ch.number).append(' ').append(Playlist.escape(ch.name)).append("</display-name>\n");
-      out.append(c.group(2).trim()).append('\n');
+      out.append("    ").append(c.group(2).trim()).append('\n');
       out.append("  </channel>\n");
     }
     int programmes = 0;

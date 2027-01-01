@@ -61,7 +61,7 @@ public class PlaylistTest {
     String out = Xmltv.rewrite(xml, byId);
     assertTrue(out.contains("<channel id=\"k\">"));
     assertTrue(out.contains("<display-name>42</display-name>"));
-    assertTrue(out.contains("<display-name>42 Kept</display-name>"));
+    assertTrue(out.indexOf("<display-name>42</display-name>") < out.indexOf("<display-name>Kept</display-name>"));
     assertFalse(out.contains("Gone"));
     assertTrue(out.contains("<title>P1</title>"));
     assertFalse(out.contains("<title>P2</title>"));

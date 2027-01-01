@@ -60,7 +60,9 @@ An Unraid template is in `unraid/`.
 2. **Guide** — install the XMLTV import plugin
    ([jzhvymetal/SageTv_XMLTVImportPlugin](https://github.com/jzhvymetal/SageTv_XMLTVImportPlugin)):
    copy its jar to `JARs/`, create `xmltv_IPTV.properties` in the server folder pointing at
-   `http://encoder:9080/epg.xml` with the channel number taken from the first `display-name`,
+   `http://encoder:9080/epg.xml` with `xmltv.channel.NumberTag=display-name`, `NumberTagIndex=1`,
+   `display-name.ShortNameIndex=2`, `display-name.LongNameIndex=2` (the number is the first
+   display-name, the original name the second),
    set `epg/epg_import_plugin=xmltv.XMLTVImportPlugin` in `Sage.properties` (SageTV stopped),
    then choose the XMLTV lineup in the guide setup and assign it to the IPTV tuners.
 3. Favorites record like on any tuner. Channel numbers stay stable; new channels get new numbers.
