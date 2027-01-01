@@ -31,6 +31,8 @@ public final class IptvPlugin implements sage.SageTVPlugin {
       MAX_HEIGHT = "max_height", AUDIO = "audio", FFMPEG = "ffmpeg", REFRESH_HOURS = "refresh_hours",
       STALL_SECONDS = "stall_seconds", FIRST_CHANNEL = "first_channel", APPLY = "apply", REFRESH_GUIDE = "refresh_guide",
       STATUS = "status", STATUS_TUNERS = "status_tuners";
+  /** Internal: "name@host:port" entries this plugin has registered, so mode/host/port changes can retire them. */
+  static final String REGISTERED = "registered_tuners";
   static final String[] SETTINGS = { MODE, M3U, XMLTV, URL_TEMPLATE, TUNERS, REMOTE_HOST, APPLY, STATUS, STATUS_TUNERS,
       REFRESH_GUIDE, BASE_PORT, HTTP_ENABLED, HTTP_PORT, MAX_HEIGHT, AUDIO, FFMPEG, REFRESH_HOURS, STALL_SECONDS, FIRST_CHANNEL };
 
@@ -160,19 +162,31 @@ public final class IptvPlugin implements sage.SageTVPlugin {
 
   // ---- SageTV integration ----------------------------------------------------------------------
 
+  /** Registers the tuners for the current settings and removes ones we registered earlier that no longer apply. */
   private void registerTuners() {
-    int added = 0;
+    int added = 0, removed = 0;
     List<String> hosts = tunerHosts();
+    List<String> wanted = new ArrayList<>();
     for (int i = 0; i < hosts.size(); i++) {
       String name = SageBridge.tunerName(i + 1);
+      wanted.add(name + "@" + hosts.get(i));
       if (!SageBridge.tunerRegistered(name, hosts.get(i))) {
         SageBridge.registerTuner(name, hosts.get(i));
         added++;
       }
     }
-    if (added > 0) {
+    for (String old : get(REGISTERED, "").split(",")) {
+      int at = old.indexOf('@');
+      if (at < 0 || wanted.contains(old)) continue;
+      if (SageBridge.tunerRegistered(old.substring(0, at), old.substring(at + 1))) {
+        SageBridge.unregisterTuner(old.substring(0, at), old.substring(at + 1));
+        removed++;
+      }
+    }
+    put(REGISTERED, String.join(",", wanted));
+    if (added > 0 || removed > 0) {
       restartNeeded = true;
-      Log.info("plugin", "registered " + added + " tuner(s); SageTV must be restarted to use them");
+      Log.info("plugin", "registered " + added + " and removed " + removed + " tuner(s); SageTV must be restarted to apply");
     }
   }
 
