@@ -1,0 +1,33 @@
+name: release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - name: Check that the tag matches build.gradle
+        run: |
+          v=$(sed -n "s/^version = '\(.*\)'/\1/p" build.gradle)
+          [ "v$v" = "${GITHUB_REF_NAME}" ] || { echo "tag ${GITHUB_REF_NAME} != version v$v in build.gradle"; exit 1; }
+      - run: ./gradlew --no-daemon test manifest
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=${GITHUB_REF_NAME#v}
+          gh release create "${GITHUB_REF_NAME}" \
+            "build/dist/iptvtuner-$v.zip" "build/dist/iptvtuner-$v.zip.md5" build/dist/iptvtuner.xml \
+            build/libs/sagetv-iptv-encoder.jar \
+            --title "SageTV IPTV Tuner $v" --generate-notes

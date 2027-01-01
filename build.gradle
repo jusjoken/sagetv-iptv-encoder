@@ -64,8 +64,12 @@ task manifest(dependsOn: pluginZip) {
     def zip = pluginZip.archiveFile.get().asFile
     def md5 = java.security.MessageDigest.getInstance('MD5').digest(zip.bytes).encodeHex().toString()
     // Dev manifests point at the package on the target server; one per layout.
+    // iptvtuner.xml is the release manifest: it points at the GitHub release asset and is the
+    // snippet to submit to the OpenSageTV plugin repository.
     def bases = [ 'iptvtuner-dev.xml': 'file:///opt/sagetv/server/SageTVPluginsDev.d/packages/',
-                  'iptvtuner-dev-windows.xml': 'file:///C:/Program%20Files/SageTV/SageTV/SageTVPluginsDev.d/packages/' ]
+                  'iptvtuner-dev-windows.xml': 'file:///C:/Program%20Files/SageTV/SageTV/SageTVPluginsDev.d/packages/',
+                  'iptvtuner.xml': "https://github.com/jusjoken/sagetv-iptv-encoder/releases/download/v${project.version}/" ]
+    file("$buildDir/dist/${zip.name}.md5").text = md5 + "  " + zip.name + "\n"
     bases.each { name, base ->
       def out = file("$buildDir/dist/$name")
       out.text = file('manifest/iptvtuner-dev.xml.template').text
