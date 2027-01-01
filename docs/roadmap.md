@@ -45,11 +45,19 @@ tuners with guide data. Windows and Linux, with or without docker, no property-f
   `devices detected=[IPTV Tuner 1 on 127.0.0.1:9010, …]`, lineup assigned, guide imported
   (`success=true`), a Pluto recording landed in `C:\Users\…\Videos\SageTV`.
 
+- Multiple sources (0.1.4): `Source` list, shared channel-number file, merged guide with
+  prefixed ids for sources ≥ 2, per-source failure isolation; CLI/env suffixes `-2`…`-9` / `_2`…`_9`;
+  Configure UI grows per-source rows from *Number of sources*.
+- Tuner retirement (0.1.4): the plugin remembers what it registered and removes entries that no
+  longer match (mode/host/port/count changes).
+- Packaging: fixed `iptvtuner.jar` inside the package (SageTV cannot delete an in-use jar; a lost
+  "delete on restart" left two versions in `JARs/` with the older one winning).
+
 ## v0.2 — remaining
 1. Playback check of H.264/AAC TS on the SageTV clients in use (Placeshifter/MiniClient/Vibe web).
 2. Remote mode end-to-end test against the docker encoder (path mapping, guide fetch).
 3. Channel logos via the Vibe importer (`sagetv.channel.IconDownload=true`) — check load on import.
-4. Multiple sources with number blocks; M3U-only (no guide) mode.
+4. ~~Multiple sources with number blocks~~ done in 0.1.4; M3U-only (no guide) mode still to verify.
 5. ffmpeg discovery: configured path → SageTV's own `server/ffmpeg` → Vibe FFmpeg plugin → PATH;
    AAC-in-TS playback check on SageTV clients, AC3 option if needed.
 6. Firewall note for remote mode (Windows embedded mode verified).

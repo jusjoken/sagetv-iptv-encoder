@@ -22,6 +22,10 @@ public final class Channel {
     return new Channel(n, id, name, url, logo, group);
   }
 
+  Channel withId(String newId) {
+    return new Channel(number, newId, name, url, logo, group);
+  }
+
   @Override
   public String toString() {
     return number + " " + name + " (" + id + ")";

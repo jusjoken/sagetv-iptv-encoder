@@ -68,6 +68,15 @@ final class Playlist {
     return out;
   }
 
+  /** Channels of one source, with lineup ids (prefixed for sources after the first). */
+  static List<Channel> load(Source s) throws IOException {
+    List<Channel> raw = load(s.m3u, s.xmltv, s.urlTemplate);
+    if (s.index <= 1) return raw;
+    List<Channel> out = new ArrayList<>(raw.size());
+    for (Channel c : raw) out.add(c.withId(s.lineupId(c.id)));
+    return out;
+  }
+
   static List<Channel> load(String m3u, String xmltv, String urlTemplate) throws IOException {
     if (m3u != null && !m3u.isEmpty()) {
       return parseM3u(new String(Http.fetch(m3u), StandardCharsets.UTF_8));
@@ -75,7 +84,7 @@ final class Playlist {
     if (xmltv != null && urlTemplate != null && !xmltv.isEmpty() && !urlTemplate.isEmpty()) {
       return fromXmltv(new String(Http.fetch(xmltv), StandardCharsets.UTF_8), urlTemplate);
     }
-    throw new IOException("Need --m3u, or --xmltv together with --url-template");
+    throw new IOException("Need a playlist (M3U), or a guide (XMLTV) together with a stream URL template");
   }
 
   static String unescape(String s) {

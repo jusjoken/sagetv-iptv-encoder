@@ -30,10 +30,14 @@ public final class IptvPlugin implements sage.SageTVPlugin {
       TUNERS = "tuners", BASE_PORT = "base_port", HTTP_ENABLED = "http_enabled", HTTP_PORT = "http_port",
       MAX_HEIGHT = "max_height", AUDIO = "audio", FFMPEG = "ffmpeg", REFRESH_HOURS = "refresh_hours",
       STALL_SECONDS = "stall_seconds", FIRST_CHANNEL = "first_channel", APPLY = "apply", REFRESH_GUIDE = "refresh_guide",
-      STATUS = "status", STATUS_TUNERS = "status_tuners";
+      STATUS = "status", STATUS_TUNERS = "status_tuners", SOURCES = "sources";
+  /** Per-source keys for sources 2..n are these with an "_n" suffix, e.g. m3u_2. */
+  static final String[] SOURCE_KEYS = { M3U, XMLTV, URL_TEMPLATE, FIRST_CHANNEL };
+  static final int MAX_SOURCES = 9;
   /** Internal: "name@host:port" entries this plugin has registered, so mode/host/port changes can retire them. */
   static final String REGISTERED = "registered_tuners";
-  static final String[] SETTINGS = { MODE, M3U, XMLTV, URL_TEMPLATE, TUNERS, REMOTE_HOST, APPLY, STATUS, STATUS_TUNERS,
+  static final String[] SETTINGS_HEAD = { MODE, M3U, XMLTV, URL_TEMPLATE, SOURCES };
+  static final String[] SETTINGS_TAIL = { TUNERS, REMOTE_HOST, APPLY, STATUS, STATUS_TUNERS,
       REFRESH_GUIDE, BASE_PORT, HTTP_ENABLED, HTTP_PORT, MAX_HEIGHT, AUDIO, FFMPEG, REFRESH_HOURS, STALL_SECONDS, FIRST_CHANNEL };
 
   private final sage.SageTVPluginRegistry registry;
@@ -66,6 +70,40 @@ public final class IptvPlugin implements sage.SageTVPlugin {
     return hosts;
   }
 
+  private int sourceCount() { return Math.min(MAX_SOURCES, Math.max(1, getInt(SOURCES, 1))); }
+
+  /** Configured sources in order: source 1 from the plain keys, 2..n from the suffixed ones. Gaps are skipped. */
+  private List<iptv.Source> sources() {
+    List<iptv.Source> out = new ArrayList<>();
+    for (int n = 1; n <= sourceCount(); n++) {
+      iptv.Source src = new iptv.Source(out.size() + 1, get(key(M3U, n), ""), get(key(XMLTV, n), ""), get(key(URL_TEMPLATE, n), ""),
+          getInt(key(FIRST_CHANNEL, n), defaultFirstChannel(n)));
+      if (src.configured()) out.add(src);
+      else if (n > 1) Log.warn("plugin", "source " + n + " is incomplete and was skipped");
+    }
+    return out;
+  }
+
+  static String key(String base, int n) { return n <= 1 ? base : base + "_" + n; }
+
+  /** Later sources default to their own thousand block so numbers stay recognisable. */
+  static int defaultFirstChannel(int n) { return n <= 1 ? 1 : n * 1000 + 1; }
+
+  /** "m3u_3" -> "m3u"; plain keys are returned unchanged. */
+  private static String baseKey(String k) {
+    int us = k.lastIndexOf('_');
+    if (us < 0) return k;
+    String suffix = k.substring(us + 1);
+    if (!suffix.matches("[2-9]")) return k;
+    String base = k.substring(0, us);
+    for (String sk : SOURCE_KEYS) if (sk.equals(base)) return base;
+    return k;
+  }
+
+  private static int sourceOf(String k) {
+    return baseKey(k).equals(k) ? 1 : Integer.parseInt(k.substring(k.lastIndexOf('_') + 1));
+  }
+
   // ---- lifecycle -------------------------------------------------------------------------------
 
   @Override
@@ -94,16 +132,13 @@ public final class IptvPlugin implements sage.SageTVPlugin {
         File[] dirs = SageBridge.recordingDirs();
         if (dirs.length == 0) throw new IOException("SageTV has no recording directory yet");
         Encoder.Settings s = new Encoder.Settings();
-        s.m3u = get(M3U, "").trim();
-        s.xmltv = get(XMLTV, "").trim();
-        s.urlTemplate = get(URL_TEMPLATE, "").trim();
+        s.sources = sources();
         s.recordingDir = dirs[0].getAbsolutePath();
         s.bind = "127.0.0.1";
         for (int i = 0; i < tunerCount(); i++) s.ports.add(basePort() + i);
         s.httpEnabled = getBool(HTTP_ENABLED, false);
         s.httpPort = httpPort();
         s.stateDir = new File("iptvtuner");
-        s.firstChannel = Math.max(1, getInt(FIRST_CHANNEL, 1));
         s.maxHeight = getInt(MAX_HEIGHT, 1080);
         s.audio = get(AUDIO, "copy");
         s.refreshHours = getInt(REFRESH_HOURS, 6);
@@ -275,7 +310,10 @@ public final class IptvPlugin implements sage.SageTVPlugin {
 
   @Override
   public String[] getConfigSettings() {
-    return SETTINGS.clone();
+    List<String> out = new ArrayList<>(java.util.Arrays.asList(SETTINGS_HEAD));
+    for (int n = 2; n <= sourceCount(); n++) for (String sk : SOURCE_KEYS) out.add(key(sk, n));
+    out.addAll(java.util.Arrays.asList(SETTINGS_TAIL));
+    return out.toArray(new String[0]);
   }
 
   @Override
@@ -291,11 +329,14 @@ public final class IptvPlugin implements sage.SageTVPlugin {
       case REFRESH_HOURS: return String.valueOf(getInt(REFRESH_HOURS, 6));
       case STALL_SECONDS: return String.valueOf(getInt(STALL_SECONDS, 20));
       case FIRST_CHANNEL: return String.valueOf(getInt(FIRST_CHANNEL, 1));
+      case SOURCES: return String.valueOf(sourceCount());
       case APPLY: return "Apply";
       case REFRESH_GUIDE: return "Refresh";
       case STATUS: return (restartNeeded ? "RESTART SageTV to activate tuners. " : "") + status;
       case STATUS_TUNERS: return tunerStatus();
-      default: return get(k, "");
+      default:
+        if (FIRST_CHANNEL.equals(baseKey(k))) return String.valueOf(getInt(k, defaultFirstChannel(sourceOf(k))));
+        return get(k, "");
     }
   }
 
@@ -318,7 +359,8 @@ public final class IptvPlugin implements sage.SageTVPlugin {
 
   @Override
   public int getConfigType(String k) {
-    switch (k) {
+    switch (baseKey(k)) {
+      case SOURCES: return CONFIG_INTEGER;
       case MODE: case AUDIO: return CONFIG_CHOICE;
       case TUNERS: case BASE_PORT: case HTTP_PORT: case MAX_HEIGHT: case REFRESH_HOURS: case STALL_SECONDS: case FIRST_CHANNEL: return CONFIG_INTEGER;
       case HTTP_ENABLED: return CONFIG_BOOL;
@@ -359,7 +401,9 @@ public final class IptvPlugin implements sage.SageTVPlugin {
 
   @Override
   public String getConfigLabel(String k) {
+    if (!baseKey(k).equals(k)) return "Source " + sourceOf(k) + ": " + getConfigLabel(baseKey(k));
     switch (k) {
+      case SOURCES: return "Number of sources";
       case MODE: return "Mode";
       case M3U: return "Playlist URL (M3U)";
       case XMLTV: return "Guide URL (XMLTV)";
@@ -385,7 +429,8 @@ public final class IptvPlugin implements sage.SageTVPlugin {
 
   @Override
   public String getConfigHelpText(String k) {
-    switch (k) {
+    switch (baseKey(k)) {
+      case SOURCES: return "Embedded mode: add more playlists/guides (1-9). Each extra source gets its own rows below.";
       case MODE: return "embedded: tuners run inside SageTV. remote: an encoder container/jar runs elsewhere.";
       case M3U: return "http(s) URL or file of an #EXTINF playlist (tvg-id, optional tvg-chno). Leave empty when using a guide + template.";
       case XMLTV: return "XMLTV guide URL or file (.xml or .xml.gz). Used for guide data and, with a template, for channels.";
@@ -397,6 +442,7 @@ public final class IptvPlugin implements sage.SageTVPlugin {
       case REFRESH_GUIDE: return "Re-read the playlist and guide now instead of waiting for the next refresh.";
       case BASE_PORT: return "Tuner 1 listens here, tuner 2 on the next port, and so on.";
       case HTTP_ENABLED: return "Serve a diagnostic page with channels and tuner activity (no Jetty needed).";
+      case HTTP_PORT: return "Port of the web page; in remote mode the guide is fetched from the encoder on this port.";
       case MAX_HEIGHT: return "Pick the best stream variant up to this height, e.g. 720 to save space.";
       case AUDIO: return "copy keeps the source audio (usually AAC). ac3/mp2 re-encode for clients that cannot play AAC.";
       case FFMPEG: return "Empty = auto-detect (SageTV's own ffmpeg, Vibe FFmpeg plugin, PATH).";
@@ -408,7 +454,9 @@ public final class IptvPlugin implements sage.SageTVPlugin {
 
   @Override
   public void resetConfig() {
-    for (String k : SETTINGS) sage.Sage.remove(P + k);
+    for (String k : SETTINGS_HEAD) sage.Sage.remove(P + k);
+    for (String k : SETTINGS_TAIL) sage.Sage.remove(P + k);
+    for (int n = 2; n <= MAX_SOURCES; n++) for (String sk : SOURCE_KEYS) sage.Sage.remove(P + key(sk, n));
   }
 
   private static String version() {

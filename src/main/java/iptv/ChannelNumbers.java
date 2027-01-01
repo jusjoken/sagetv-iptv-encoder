@@ -34,6 +34,11 @@ final class ChannelNumbers {
   }
 
   synchronized List<Channel> assign(List<Channel> channels) {
+    return assign(channels, first);
+  }
+
+  /** Numbers the channels, handing out unused numbers from {@code first} upwards; the file is shared by all sources. */
+  synchronized List<Channel> assign(List<Channel> channels, int first) {
     Set<Integer> used = new HashSet<>();
     for (String k : map.stringPropertyNames()) used.add(Integer.parseInt(map.getProperty(k)));
     for (Channel c : channels) if (c.number > 0) used.add(c.number);

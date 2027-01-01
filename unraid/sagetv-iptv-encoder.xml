@@ -21,6 +21,10 @@
   <Config Name="M3U" Target="M3U" Default="" Mode="" Description="Playlist URL or file (tvg-id, optional tvg-chno)" Type="Variable" Display="always" Required="false" Mask="false"></Config>
   <Config Name="XMLTV" Target="XMLTV" Default="" Mode="" Description="XMLTV guide URL or file (.xml or .xml.gz)" Type="Variable" Display="always" Required="false" Mask="false"></Config>
   <Config Name="URL_TEMPLATE" Target="URL_TEMPLATE" Default="" Mode="" Description="Instead of M3U: stream URL per guide channel id, e.g. https://jmp2.uk/plu-{id}.m3u8" Type="Variable" Display="always" Required="false" Mask="false"></Config>
+  <Config Name="M3U_2" Target="M3U_2" Default="" Mode="" Description="Second source playlist (further sources: M3U_3 ... M3U_9 and matching XMLTV_n / URL_TEMPLATE_n / FIRST_CHANNEL_n)" Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
+  <Config Name="XMLTV_2" Target="XMLTV_2" Default="" Mode="" Description="Second source guide" Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
+  <Config Name="URL_TEMPLATE_2" Target="URL_TEMPLATE_2" Default="" Mode="" Description="Second source stream URL template (instead of M3U_2)" Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
+  <Config Name="FIRST_CHANNEL_2" Target="FIRST_CHANNEL_2" Default="2001" Mode="" Description="First channel number of the second source" Type="Variable" Display="advanced" Required="false" Mask="false">2001</Config>
   <Config Name="PORTS" Target="PORTS" Default="9010,9011" Mode="" Description="Comma-separated tuner ports (must match the port mappings)" Type="Variable" Display="always" Required="true" Mask="false">9010,9011</Config>
   <Config Name="RECORDING_DIR" Target="RECORDING_DIR" Default="/var/tv" Mode="" Description="" Type="Variable" Display="advanced" Required="true" Mask="false">/var/tv</Config>
   <Config Name="MAPPINGS" Target="MAPPINGS" Default="" Mode="" Description="Optional prefix=dir rewrites, ';' separated" Type="Variable" Display="advanced" Required="false" Mask="false"></Config>

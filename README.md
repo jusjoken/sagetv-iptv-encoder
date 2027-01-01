@@ -67,6 +67,21 @@ manager (dependency: *OpenSageTV Vibe XMLTV* ≥ 3.6.0 for guide data), then Con
 4. Restart SageTV when *Status* says so. About a minute later the plugin assigns the "IPTV"
    lineup to its tuners; the guide imports; favorites record like on any tuner.
 
+**Multiple sources**: set *Number of sources* (1–9) and Apply; rows *Source 2: Playlist URL*,
+*Source 2: Guide URL*, … appear. All sources share the tuners, one "IPTV" lineup and one guide.
+Channel numbers stay stable per source (source 2 defaults to 2001+, source 3 to 3001+); guide ids
+of sources after the first are prefixed (`2:<id>`) so two providers using the same id cannot clash.
+Standalone/docker: `--m3u-2`, `--xmltv-2`, `--url-template-2`, `--first-channel-2` (env `M3U_2`, …).
+
+**Remote mode** (encoder on another machine or in the docker container): the plugin still
+registers the tuners (at *Remote encoder host*: first port, +1, …), fetches `epg.xml` from the
+encoder's HTTP port (*Web page port*, default 9090) on Apply and every *Guide refresh* hours,
+and writes the provider file, so guide and lineup work exactly as in embedded mode. Two things
+must line up: the encoder must write to SageTV's recording directory **under the same path**
+(mount it at that path in the container, or set `MAPPINGS=<SageTV path>=<encoder path>`), and the
+tuner ports + HTTP port must be reachable from the SageTV server (firewall). Changing mode, host,
+ports or tuner count on Apply retires the previously registered tuners; restart when prompted.
+
 ffmpeg: empty = auto-detect, preferring the OpenSageTV Vibe FFmpeg plugin's modern build, then
 PATH. SageTV's own `server/ffmpeg` (2010) cannot read https and is not used. Windows: install the
 Vibe FFmpeg plugin or set the path to an `ffmpeg.exe`.

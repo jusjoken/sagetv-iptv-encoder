@@ -11,6 +11,15 @@ set -- --bind "${BIND:-0.0.0.0}" --ports "${PORTS:-9010,9011}" --http-port "${HT
 [ -n "$M3U" ] && set -- "$@" --m3u "$M3U"
 [ -n "$XMLTV" ] && set -- "$@" --xmltv "$XMLTV"
 [ -n "$URL_TEMPLATE" ] && set -- "$@" --url-template "$URL_TEMPLATE"
+# Further sources: M3U_2 / XMLTV_2 / URL_TEMPLATE_2 / FIRST_CHANNEL_2 ... up to 9.
+for n in 2 3 4 5 6 7 8 9; do
+  m=$(printenv "M3U_$n" || true); x=$(printenv "XMLTV_$n" || true)
+  t=$(printenv "URL_TEMPLATE_$n" || true); f=$(printenv "FIRST_CHANNEL_$n" || true)
+  [ -n "$m" ] && set -- "$@" "--m3u-$n" "$m"
+  [ -n "$x" ] && set -- "$@" "--xmltv-$n" "$x"
+  [ -n "$t" ] && set -- "$@" "--url-template-$n" "$t"
+  [ -n "$f" ] && set -- "$@" "--first-channel-$n" "$f"
+done
 [ -n "$USER_AGENT" ] && set -- "$@" --user-agent "$USER_AGENT"
 if [ -n "$MAPPINGS" ]; then
   old_ifs=$IFS; IFS=';'

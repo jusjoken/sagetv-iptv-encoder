@@ -10,20 +10,30 @@ import java.util.regex.Pattern;
  * channels/programmes not in the lineup are dropped.
  */
 final class Xmltv {
-  private static final Pattern HEADER = Pattern.compile("^(.*?<tv[^>]*>)", Pattern.DOTALL);
   private static final Pattern CHANNEL = Pattern.compile("<channel\\s+id=\"([^\"]+)\"[^>]*>(.*?)</channel>", Pattern.DOTALL);
   private static final Pattern PROGRAMME = Pattern.compile("<programme\\s[^>]*?channel=\"([^\"]+)\"[^>]*>.*?</programme>", Pattern.DOTALL);
 
   private Xmltv() {}
 
-  static String rewrite(String xml, Map<String, Channel> byId) {
-    StringBuilder out = new StringBuilder(xml.length());
-    Matcher h = HEADER.matcher(xml);
-    out.append(h.find() ? h.group(1) : "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<tv generator-info-name=\"sagetv-iptv-encoder\">").append('\n');
+  static final String HEAD = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<tv generator-info-name=\"sagetv-iptv-encoder\">\n";
+
+  /** Single-source convenience: header + body + closing tag. */
+  static String rewrite(String xml, Map<String, Channel> byGuideId) {
+    StringBuilder out = new StringBuilder(HEAD);
+    append(out, xml, byGuideId);
+    return out.append("</tv>\n").toString();
+  }
+
+  /**
+   * Appends the channels and programmes of one source to {@code out}. {@code byGuideId} maps the
+   * source's own channel ids to lineup channels (whose id may carry a source prefix); both the
+   * channel element and each programme's channel attribute are written with the lineup id.
+   */
+  static void append(StringBuilder out, String xml, Map<String, Channel> byGuideId) {
     int channels = 0;
     Matcher c = CHANNEL.matcher(xml);
     while (c.find()) {
-      Channel ch = byId.get(c.group(1));
+      Channel ch = byGuideId.get(c.group(1));
       if (ch == null) continue;
       channels++;
       out.append("  <channel id=\"").append(Playlist.escape(ch.id)).append("\">\n");
@@ -34,12 +44,16 @@ final class Xmltv {
     int programmes = 0;
     Matcher p = PROGRAMME.matcher(xml);
     while (p.find()) {
-      if (!byId.containsKey(p.group(1))) continue;
+      Channel ch = byGuideId.get(p.group(1));
+      if (ch == null) continue;
       programmes++;
-      out.append("  ").append(p.group()).append('\n');
+      String prog = p.group();
+      if (!ch.id.equals(p.group(1))) {
+        prog = prog.replaceFirst("channel=\"" + Pattern.quote(p.group(1)) + "\"",
+            Matcher.quoteReplacement("channel=\"" + Playlist.escape(ch.id) + "\""));
+      }
+      out.append("  ").append(prog).append('\n');
     }
-    out.append("</tv>\n");
     Log.info("epg", "guide rewritten: " + channels + " channels, " + programmes + " programmes");
-    return out.toString();
   }
 }

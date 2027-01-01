@@ -14,16 +14,14 @@ import java.util.concurrent.TimeUnit;
 /** The running encoder: lineup + tuners + optional web page. Used by Main and by the SageTV plugin. */
 public final class Encoder {
   public static final class Settings {
-    public String m3u = "";
-    public String xmltv = "";
-    public String urlTemplate = "";
+    /** Sources in order; index 1 keeps guide ids unprefixed. */
+    public List<Source> sources = new ArrayList<>();
     public String recordingDir;
     public String bind = "0.0.0.0";
     public List<Integer> ports = new ArrayList<>();
     public int httpPort = 9080;
     public boolean httpEnabled = true;
     public File stateDir = new File("state");
-    public int firstChannel = 1;
     public int maxHeight = 1080;
     public String audio = "copy";
     public int refreshHours = 6;
@@ -56,7 +54,8 @@ public final class Encoder {
     roots.add(root);
     for (Tuner.PathMapping m : settings.mappings) roots.add(m.target);
 
-    lineup = new Lineup(settings.m3u, settings.xmltv, settings.urlTemplate, settings.stateDir, settings.firstChannel);
+    if (settings.sources.isEmpty()) throw new IOException("no source configured (playlist, or guide + stream URL template)");
+    lineup = new Lineup(settings.sources, settings.stateDir);
     lineup.setGuideFile(settings.guideFile);
     lineup.refresh();
     if (lineup.channels().isEmpty()) Log.warn("main", "no channels loaded yet; will retry on the refresh schedule");
