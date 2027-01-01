@@ -79,7 +79,11 @@ tuners with guide data. Windows and Linux, with or without docker, no property-f
    pulling to actually upgrade; (c) if the "IPTV" data source already exists SageTV does not
    kick an EPG update on lineup assignment; not needed for recording, but new channels only
    show up at the next scheduled/forced EPG update.
-3. Channel logos via the Vibe importer (`sagetv.channel.IconDownload=true`) — check load on import.
+3. ~~Channel logos~~ done (0.1.10): *Channel logos* setting (default on) → `sagetv.channel.IconDownload`.
+   Measured on sagetv-test: 986 channels, 922 logos (12 MB) fetched during one import that took
+   1:46 instead of ~20 s; later imports only fetch new ones. Logos show in the guide grid.
+   Seen while checking: undated programmes get an epoch original-air-date ("(1970)") from the
+   importer — cosmetic, importer-side.
 4. ~~Multiple sources with number blocks~~ done (0.1.5/0.1.6) and verified on sagetv-test:
    Pluto CA (source 1, 247 ch) + Roku Channel `all.xml.gz` (source 2, 742 ch, `2001+`), 989
    channels / 75k programmes in one guide; *Refresh guide* forces SageTV's import (PRIORITY

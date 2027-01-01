@@ -27,7 +27,7 @@ public final class IptvPlugin implements sage.SageTVPlugin {
   static final String GUIDE_FILE = "iptvtuner-guide.xml";
 
   static final String MODE = "mode", REMOTE_HOST = "remote_host", M3U = "m3u", XMLTV = "xmltv", URL_TEMPLATE = "url_template",
-      TUNERS = "tuners", BASE_PORT = "base_port", HTTP_ENABLED = "http_enabled", HTTP_PORT = "http_port",
+      TUNERS = "tuners", BASE_PORT = "base_port", HTTP_ENABLED = "http_enabled", HTTP_PORT = "http_port", LOGOS = "logos",
       MAX_HEIGHT = "max_height", AUDIO = "audio", FFMPEG = "ffmpeg", REFRESH_HOURS = "refresh_hours",
       STALL_SECONDS = "stall_seconds", FIRST_CHANNEL = "first_channel", APPLY = "apply", REFRESH_GUIDE = "refresh_guide",
       STATUS = "status", STATUS_TUNERS = "status_tuners", SOURCES = "sources";
@@ -40,7 +40,7 @@ public final class IptvPlugin implements sage.SageTVPlugin {
   static final String REGISTERED = "registered_tuners";
   static final String[] SETTINGS_HEAD = { MODE, M3U, XMLTV, URL_TEMPLATE, SOURCES };
   static final String[] SETTINGS_TAIL = { TUNERS, REMOTE_HOST, APPLY, STATUS, STATUS_TUNERS,
-      REFRESH_GUIDE, BASE_PORT, HTTP_ENABLED, HTTP_PORT, MAX_HEIGHT, AUDIO, FFMPEG, REFRESH_HOURS, STALL_SECONDS, FIRST_CHANNEL };
+      REFRESH_GUIDE, LOGOS, BASE_PORT, HTTP_ENABLED, HTTP_PORT, MAX_HEIGHT, AUDIO, FFMPEG, REFRESH_HOURS, STALL_SECONDS, FIRST_CHANNEL };
 
   private final sage.SageTVPluginRegistry registry;
   private Encoder encoder;
@@ -242,7 +242,7 @@ public final class IptvPlugin implements sage.SageTVPlugin {
         + "xmltv.channel.display-name.LongNameIndex=2\n"
         + "title.add.year=false\n"
         + "episode.name.add.episode.number=false\n"
-        + "sagetv.channel.IconDownload=false\n"
+        + "sagetv.channel.IconDownload=" + getBool(LOGOS, true) + "\n"
         + "sagetv.channel.NumberSeparator=.\n"
         + "sagetv.channel.NumberOffset=0\n"
         + "sagetv.show.Icon=true\n"
@@ -337,6 +337,7 @@ public final class IptvPlugin implements sage.SageTVPlugin {
       case TUNERS: return String.valueOf(tunerCount());
       case BASE_PORT: return String.valueOf(basePort());
       case HTTP_ENABLED: return String.valueOf(getBool(HTTP_ENABLED, false));
+      case LOGOS: return String.valueOf(getBool(LOGOS, true));
       case HTTP_PORT: return String.valueOf(httpPort());
       case MAX_HEIGHT: return String.valueOf(getInt(MAX_HEIGHT, 1080));
       case AUDIO: return get(AUDIO, "copy");
@@ -382,7 +383,7 @@ public final class IptvPlugin implements sage.SageTVPlugin {
       case SOURCES: return CONFIG_INTEGER;
       case MODE: case AUDIO: return CONFIG_CHOICE;
       case TUNERS: case BASE_PORT: case HTTP_PORT: case MAX_HEIGHT: case REFRESH_HOURS: case STALL_SECONDS: case FIRST_CHANNEL: return CONFIG_INTEGER;
-      case HTTP_ENABLED: return CONFIG_BOOL;
+      case HTTP_ENABLED: case LOGOS: return CONFIG_BOOL;
       case APPLY: case REFRESH_GUIDE: return CONFIG_BUTTON;
       default: return CONFIG_TEXT;
     }
@@ -435,6 +436,7 @@ public final class IptvPlugin implements sage.SageTVPlugin {
       case REFRESH_GUIDE: return "Refresh playlist and guide now";
       case BASE_PORT: return "First tuner port";
       case HTTP_ENABLED: return "Status web page";
+      case LOGOS: return "Channel logos";
       case HTTP_PORT: return "Web page port";
       case MAX_HEIGHT: return "Maximum video height";
       case AUDIO: return "Audio";
@@ -461,6 +463,7 @@ public final class IptvPlugin implements sage.SageTVPlugin {
       case REFRESH_GUIDE: return "Re-read the playlist and guide now instead of waiting for the next refresh.";
       case BASE_PORT: return "Tuner 1 listens here, tuner 2 on the next port, and so on.";
       case HTTP_ENABLED: return "Serve a diagnostic page with channels and tuner activity (no Jetty needed).";
+      case LOGOS: return "Let the XMLTV importer download channel logos from the guide. Takes effect at the next guide import.";
       case HTTP_PORT: return "Port of the web page; in remote mode the guide is fetched from the encoder on this port.";
       case MAX_HEIGHT: return "Pick the best stream variant up to this height, e.g. 720 to save space.";
       case AUDIO: return "copy keeps the source audio (usually AAC). ac3/mp2 re-encode for clients that cannot play AAC.";

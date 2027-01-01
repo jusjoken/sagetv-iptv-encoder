@@ -67,6 +67,9 @@ manager (dependency: *OpenSageTV Vibe XMLTV* ≥ 3.6.0 for guide data), then Con
 4. Restart SageTV when *Status* says so. About a minute later the plugin assigns the "IPTV"
    lineup to its tuners; the guide imports; favorites record like on any tuner.
 
+**Channel logos** are downloaded by the XMLTV importer (setting *Channel logos*, default on); the
+first import after enabling takes a minute or two longer for large lineups.
+
 **Multiple sources**: set *Number of sources* (1–9) and Apply; rows *Source 2: Playlist URL*,
 *Source 2: Guide URL*, … appear. All sources share the tuners, one "IPTV" lineup and one guide.
 Channel numbers stay stable per source (source 2 defaults to 2001+, source 3 to 3001+); guide ids
