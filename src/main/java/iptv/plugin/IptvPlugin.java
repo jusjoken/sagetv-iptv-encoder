@@ -112,7 +112,8 @@ public final class IptvPlugin implements sage.SageTVPlugin {
         for (int i = 1; i < dirs.length; i++) {
           s.mappings.add(new Tuner.PathMapping(dirs[i].getAbsolutePath(), dirs[i].toPath()));
         }
-        if (!Ffmpeg.works(s.ffmpeg)) Log.warn("plugin", "ffmpeg not usable at '" + s.ffmpeg + "'; set the ffmpeg setting");
+        Log.info("plugin", "using ffmpeg: " + s.ffmpeg);
+        if (!Ffmpeg.works(s.ffmpeg)) Log.warn("plugin", "ffmpeg at '" + s.ffmpeg + "' cannot read https streams; set the ffmpeg setting");
         encoder = new Encoder(s);
         encoder.start();
         status = encoder.lineup().channels().size() + " channels; embedded tuners on " + tunerHosts();
@@ -222,8 +223,14 @@ public final class IptvPlugin implements sage.SageTVPlugin {
     try {
       String host = embedded() ? "127.0.0.1" : get(REMOTE_HOST, "").trim();
       List<String> inputs = SageBridge.tunerInputs(host);
-      if (inputs.isEmpty()) return;
-      if (!SageBridge.lineupAvailable(PROVIDER_NAME)) return;
+      if (inputs.isEmpty()) {
+        Log.info("plugin", "tuner inputs not present yet (restart pending?)");
+        return;
+      }
+      if (!SageBridge.lineupAvailable(PROVIDER_NAME)) {
+        Log.info("plugin", "guide provider " + PROVIDER_NAME + " not offered by the XMLTV importer yet");
+        return;
+      }
       int done = 0;
       for (String in : inputs) {
         if (!PROVIDER_NAME.equals(SageBridge.lineupOf(in))) {

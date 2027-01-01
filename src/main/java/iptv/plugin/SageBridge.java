@@ -65,12 +65,13 @@ final class SageBridge {
   /** Capture device input names that belong to our tuners (they exist only after a restart). */
   static List<String> tunerInputs(String host) {
     List<String> out = new ArrayList<>();
-    Object inputs = api("GetCaptureDeviceInputs", api("GetCaptureDevices"));
-    if (inputs instanceof Object[]) {
-      for (Object o : (Object[]) inputs) {
-        String n = String.valueOf(o);
-        if (n.startsWith("IPTV Tuner ") && n.contains(" on " + host + " ")) out.add(n);
-      }
+    Object devices = api("GetCaptureDevices");
+    if (!(devices instanceof Object[])) return out;
+    for (Object dev : (Object[]) devices) {
+      String d = String.valueOf(dev);
+      if (!d.startsWith("IPTV Tuner ") || !d.contains(" on " + host + ":")) continue;
+      Object inputs = api("GetCaptureDeviceInputs", d);
+      if (inputs instanceof Object[]) for (Object o : (Object[]) inputs) out.add(String.valueOf(o));
     }
     return out;
   }
