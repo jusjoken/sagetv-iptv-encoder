@@ -28,12 +28,21 @@ tuners with guide data. Windows and Linux, with or without docker, no property-f
 - Core, docker image, Unraid template; verified: Pluto TV CA guide into SageTV 9.2.19,
   favorites recorded on two tuners, output parsed by SageTV, processed by comskip and Librarian.
 
-## v0.2 — usable by others
-1. Recorder stall watchdog (restart ffmpeg after N s without data, before SageTV's 60 s halt
-   detector fires). Observed: one Pluto stall split a recording into two segments.
-2. Plugin wrapper: settings, self-registration of tuners (embedded 127.0.0.1 / remote host),
-   provider file, lineup assignment, restart prompt, status fields; `main()` kept.
-3. Vibe XMLTV plugin as dependency; verify import and logos on the test server.
+## Done in v0.2 so far (2027-01-01)
+- Stall watchdog (default 20 s); observed healing a real Pluto stall in 2 s inside one file.
+- Plugin `iptvtuner` 0.1.3: embedded/remote modes, Configure UI, tuner self-registration,
+  provider file + `xmltv.properties`, EPG importer registration, automatic lineup assignment
+  (verified: install → Apply → restart → tuners + lineup + guide, no manual steps), ffmpeg
+  detection validated for https (Vibe FFmpeg plugin's ffmpeg 9 preferred; SageTV's own 2010
+  `server/ffmpeg` cannot read https).
+- OpenSageTV Vibe XMLTV 3.6.0 installed from its release manifest; imports the plugin's guide
+  with `success=true` and none of the legacy importer's NullPointerExceptions. Declared as a
+  plugin dependency. Its status reported "Existing XMLTV registration preserved".
+
+## v0.2 — remaining
+1. Playback check of H.264/AAC TS on the SageTV clients in use (Placeshifter/MiniClient/Vibe web).
+2. Remote mode end-to-end test against the docker encoder (path mapping, guide fetch).
+3. Channel logos via the Vibe importer (`sagetv.channel.IconDownload=true`) — check load on import.
 4. Multiple sources with number blocks; M3U-only (no guide) mode.
 5. ffmpeg discovery: configured path → SageTV's own `server/ffmpeg` → Vibe FFmpeg plugin → PATH;
    AAC-in-TS playback check on SageTV clients, AC3 option if needed.

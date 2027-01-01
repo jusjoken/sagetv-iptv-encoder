@@ -1,4 +1,4 @@
-# SageTV IPTV Encoder
+# SageTV IPTV Tuner (sagetv-iptv-encoder)
 
 A **network encoder** for SageTV that records live IPTV/HTTP streams. SageTV treats it like any
 other tuner: you assign a lineup, set favorites, and it records. No OpenDCT, no hand-edited
@@ -52,7 +52,26 @@ Docker: `ghcr.io/jusjoken/sagetv-iptv-encoder:latest`, configured through the en
 directory at the **same container path SageTV uses** and run with `--user <PUID>:<PGID>`.
 An Unraid template is in `unraid/`.
 
-## SageTV setup
+## Plugin (recommended)
+
+The same jar is a SageTV **Standard plugin** (id `iptvtuner`). Install it from the plugin
+manager (dependency: *OpenSageTV Vibe XMLTV* ≥ 3.6.0 for guide data), then Configure:
+
+1. *Mode* **embedded** (tuners run inside SageTV on 127.0.0.1) or **remote** (an encoder
+   container/jar elsewhere; set *Remote encoder host*).
+2. *Playlist URL (M3U)* — or *Guide URL (XMLTV)* + *Stream URL template* for services like
+   Pluto TV that publish a guide but no playlist.
+3. *Number of tuners*, then **Apply settings**. The plugin loads the playlist/guide, registers the
+   tuners, writes the guide provider (`iptvtuner.xmltv.properties`, guide in
+   `iptvtuner-guide.xml`) and registers the XMLTV importer if none is configured.
+4. Restart SageTV when *Status* says so. About a minute later the plugin assigns the "IPTV"
+   lineup to its tuners; the guide imports; favorites record like on any tuner.
+
+ffmpeg: empty = auto-detect, preferring the OpenSageTV Vibe FFmpeg plugin's modern build, then
+PATH. SageTV's own `server/ffmpeg` (2010) cannot read https and is not used. Windows: install the
+Vibe FFmpeg plugin or set the path to an `ffmpeg.exe`.
+
+## Standalone / docker setup
 
 1. **Tuners** — with `network_encoder_discovery=false`, add each port as a network encoder in
    Setup → Video Sources (`host:9010`, `host:9011`), or add `mmc/encoders/…` property blocks
