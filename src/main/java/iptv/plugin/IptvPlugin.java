@@ -361,7 +361,12 @@ public final class IptvPlugin implements sage.SageTVPlugin {
     for (Tuner t : e.tuners()) {
       Recorder r = t.current();
       if (sb.length() > 0) sb.append("; ");
-      sb.append(t.port()).append(": ").append(r == null ? "idle" : r.channel().name + " (" + r.size() / 1048576 + " MB)");
+      if (r == null) {
+        sb.append(t.port()).append(": idle");
+      } else {
+        sb.append(t.port()).append(": ").append(r.channel().name).append(" (").append(r.size() / 1048576).append(" MB)");
+        if (r.size() == 0 && !r.lastError().isEmpty()) sb.append(" - ").append(r.lastError());
+      }
     }
     return sb.toString();
   }

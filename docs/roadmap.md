@@ -101,13 +101,19 @@ tuners with guide data. Windows and Linux, with or without docker, no property-f
    - Streams: 404 at tune time, 403 after N minutes (expired token), stall mid-stream, HLS
      variant list with no audio, frequent discontinuities, audio-only, wrong codec for `copy`,
      server closing the connection every 30 s, DNS failure, IPv6-only host.
-   - Behaviour to verify: tuner reports `NO_SIGNAL`/error so SageTV marks the recording as
-     failed and retries on another tuner instead of keeping an empty file; watchdog restart
-     cadence with back-off (no tight restart loop hammering the provider); a source that fails
-     on refresh keeps its last good channels (done) and the *Status* line says which source
-     failed and why; guide refresh failure keeps the previous guide; Apply with a bad URL gives
-     an actionable message within a few seconds (connect/read timeouts), not a frozen Configure
-     screen.
+   - What SageTV can and cannot do (from `NetworkCaptureDevice`/`Seeker` source): the START
+     reply is **ignored**, so a tuner cannot fail a recording fast; SageTV judges only file
+     growth, and after `seeker/duration_for_halt_detection` (60 s) it stops, rolls the dead
+     segment away and re-STARTs the **same** device, posting an "Encoder halt" system message.
+     It never fails over to another tuner for a halt. Dead segments are deleted (verified).
+   - Done (0.1.9): HTTP 401/403/404/410 on the stream = `Unavailable` → ffmpeg is not started,
+     three attempts with back-off, then the request is abandoned (SageTV re-STARTs anyway);
+     *Tuner status* shows the reason next to a 0 MB recording. Earlier: HTML/empty responses in
+     place of playlists/guides give clear errors; Status shows source load errors; a failing
+     source keeps its last good channels; watchdog + back-off verified against real Pluto stalls.
+   - Still to exercise with a local misbehaving-source fixture: slow/truncated downloads,
+     redirect loops, invalid TLS, 403-after-N-minutes token expiry, connection closed every 30 s,
+     audio-only / wrong codec for `copy`.
 8. Release workflow (zip + SageTVPlugins manifest + MD5), docs, OpenSageTV plugin repository
    submission.
 
