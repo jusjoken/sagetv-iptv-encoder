@@ -82,6 +82,9 @@ must line up: the encoder must write to SageTV's recording directory **under the
 tuner ports + HTTP port must be reachable from the SageTV server (firewall). Changing mode, host,
 ports or tuner count on Apply retires the previously registered tuners; restart when prompted.
 
+Upgrading the plugin: SageTV stops a plugin before replacing it, which takes embedded tuners
+offline until the restart it asks for — upgrade when nothing is recording and restart right away.
+
 ffmpeg: empty = auto-detect, preferring the OpenSageTV Vibe FFmpeg plugin's modern build, then
 PATH. SageTV's own `server/ffmpeg` (2010) cannot read https and is not used. Windows: install the
 Vibe FFmpeg plugin or set the path to an `ffmpeg.exe`.

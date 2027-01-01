@@ -53,6 +53,14 @@ tuners with guide data. Windows and Linux, with or without docker, no property-f
 - Packaging: fixed `iptvtuner.jar` inside the package (SageTV cannot delete an in-use jar; a lost
   "delete on restart" left two versions in `JARs/` with the older one winning).
 
+- Guide drift (0.1.8): three relocated Pluto recordings later showed a *different episode* in
+  SageTV than the one recorded (file/NFO said "The Three Amigos", SageTV now says "Winter Has
+  Come"). Looping IPTV channels drift between guide generations and an XMLTV re-import rewrites
+  past slots, recorded ones included. The rewritten guide now drops programmes that ended more
+  than 10 min ago, so re-imports cannot touch history; SD-sourced airings were never affected.
+  Librarian does not rename after the fact — if SageTV's episode changes later, the file keeps
+  the name it had when it was filed.
+
 ## v0.2 — remaining
 1. Playback check of H.264/AAC TS on the SageTV clients in use (Placeshifter/MiniClient/Vibe web).
    First finding (Vibe web client, 2027-01-01): a file with in-file ffmpeg restarts failed on seek —

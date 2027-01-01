@@ -45,7 +45,8 @@ public final class Lineup {
           for (Channel c : loaded) byGuideId.put(guideId(s, c), c);
           String xml = new String(Http.fetch(s.xmltv), StandardCharsets.UTF_8);
           StringBuilder body = new StringBuilder(xml.length());
-          Xmltv.append(body, xml, byGuideId);
+          // Keep what is airing now and later; see Xmltv.append for why the past is dropped.
+          Xmltv.append(body, xml, byGuideId, System.currentTimeMillis() - 10 * 60 * 1000L);
           guidePerSource.put(s.index, body.toString().getBytes(StandardCharsets.UTF_8));
         }
       } catch (IOException | RuntimeException e) {

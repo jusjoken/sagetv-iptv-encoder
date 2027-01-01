@@ -69,6 +69,23 @@ public class PlaylistTest {
   }
 
   @Test
+  public void dropsProgrammesThatEndedBeforeTheCutoff() {
+    String xml = "<tv><channel id=\"k\"><display-name>K</display-name></channel>\n"
+        + "<programme start=\"20270101000000 +0000\" stop=\"20270101003000 +0000\" channel=\"k\"><title>Old</title></programme>\n"
+        + "<programme start=\"20270101003000 +0000\" stop=\"20270101010000 +0000\" channel=\"k\"><title>Now</title></programme>\n"
+        + "<programme start=\"20270101010000 -0500\" stop=\"20270101013000 -0500\" channel=\"k\"><title>Later</title></programme>\n</tv>";
+    Map<String, Channel> byId = new LinkedHashMap<>();
+    byId.put("k", new Channel(1, "k", "K", "u", "", ""));
+    long cutoff = Xmltv.stopTime("stop=\"20270101004500 +0000\"");
+    StringBuilder out = new StringBuilder();
+    Xmltv.append(out, xml, byId, cutoff);
+    assertFalse(out.toString().contains("Old"));
+    assertTrue(out.toString().contains("Now"));
+    assertTrue(out.toString().contains("Later"));
+    assertEquals(Xmltv.stopTime("stop=\"20270101060000 +0000\""), Xmltv.stopTime("stop=\"20270101010000 -0500\""));
+  }
+
+  @Test
   public void rejectsHtmlInsteadOfPlaylistWithAClearMessage() throws Exception {
     File f = File.createTempFile("login", ".m3u");
     try {
