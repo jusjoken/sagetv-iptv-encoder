@@ -66,7 +66,13 @@ tuners with guide data. Windows and Linux, with or without docker, no property-f
    kick an EPG update on lineup assignment; not needed for recording, but new channels only
    show up at the next scheduled/forced EPG update.
 3. Channel logos via the Vibe importer (`sagetv.channel.IconDownload=true`) — check load on import.
-4. ~~Multiple sources with number blocks~~ done in 0.1.4; M3U-only (no guide) mode still to verify.
+4. ~~Multiple sources with number blocks~~ done (0.1.5/0.1.6) and verified on sagetv-test:
+   Pluto CA (source 1, 247 ch) + Roku Channel `all.xml.gz` (source 2, 742 ch, `2001+`), 989
+   channels / 75k programmes in one guide; *Refresh guide* forces SageTV's import (PRIORITY
+   EXPANSION within 1 s, ~20 s import); Pluto and Roku recorded at the same time on the two
+   tuners. A Roku channel the redirector does not carry (HTTP 404 at tune) ended as 0 bytes after
+   back-off retries and SageTV deleted the empty file itself. M3U-only (no guide) mode still to
+   verify.
 5. ffmpeg discovery: configured path → SageTV's own `server/ffmpeg` → Vibe FFmpeg plugin → PATH;
    AAC-in-TS playback check on SageTV clients, AC3 option if needed.
 6. Firewall note for remote mode (Windows embedded mode verified).
