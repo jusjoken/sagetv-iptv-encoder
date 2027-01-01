@@ -15,7 +15,7 @@ public class RecorderTest {
     Assume.assumeTrue(!System.getProperty("os.name").toLowerCase().contains("win"));
     File dir = Files.createTempDirectory("iptv-rec").toFile();
     File fake = new File(dir, "fake-ffmpeg.sh");
-    Files.write(fake.toPath(), ("#!/bin/sh\nhead -c 1000 /dev/zero\nsleep 30\n").getBytes());
+    Files.write(fake.toPath(), ("#!/bin/sh\nhead -c 1000 /dev/zero\nexec sleep 30\n").getBytes());
     Files.setPosixFilePermissions(fake.toPath(), PosixFilePermissions.fromString("rwxr-xr-x"));
     Recorder.Options o = new Recorder.Options();
     o.ffmpeg = fake.getAbsolutePath();
