@@ -61,7 +61,25 @@ tuners with guide data. Windows and Linux, with or without docker, no property-f
 5. ffmpeg discovery: configured path → SageTV's own `server/ffmpeg` → Vibe FFmpeg plugin → PATH;
    AAC-in-TS playback check on SageTV clients, AC3 option if needed.
 6. Firewall note for remote mode (Windows embedded mode verified).
-7. Release workflow (zip + SageTVPlugins manifest + MD5), docs, OpenSageTV plugin repository
+7. **Unreliable-source hardening** (user request): users will paste anything, so drive the encoder
+   with a deliberately "sketchy" source (a small local HTTP proxy/fixture that misbehaves on
+   demand) and make every failure land as a clear *Status* message, a log line and a retry —
+   never a hung tuner, a zero-byte recording that SageTV thinks succeeded, or a crashed plugin.
+   Cases to cover, on Apply and during a recording:
+   - Playlist/guide: 404/403/5xx, HTML login page instead of M3U/XML, wrong gzip, truncated
+     download, very slow (seconds per KB), redirect loops, self-signed/invalid TLS, gigantic
+     playlists (10k+ channels), duplicate/missing `tvg-id`, non-UTF-8, CRLF, BOM.
+   - Streams: 404 at tune time, 403 after N minutes (expired token), stall mid-stream, HLS
+     variant list with no audio, frequent discontinuities, audio-only, wrong codec for `copy`,
+     server closing the connection every 30 s, DNS failure, IPv6-only host.
+   - Behaviour to verify: tuner reports `NO_SIGNAL`/error so SageTV marks the recording as
+     failed and retries on another tuner instead of keeping an empty file; watchdog restart
+     cadence with back-off (no tight restart loop hammering the provider); a source that fails
+     on refresh keeps its last good channels (done) and the *Status* line says which source
+     failed and why; guide refresh failure keeps the previous guide; Apply with a bad URL gives
+     an actionable message within a few seconds (connect/read timeouts), not a frozen Configure
+     screen.
+8. Release workflow (zip + SageTVPlugins manifest + MD5), docs, OpenSageTV plugin repository
    submission.
 
 ## Later
