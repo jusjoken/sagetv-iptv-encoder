@@ -49,6 +49,29 @@ public class LineupTest {
   }
 
   @Test
+  public void playlistWithoutGuideStillPublishesItsChannels() throws Exception {
+    File dir = Files.createTempDirectory("lineup").toFile();
+    File m3u = new File(dir, "list.m3u");
+    Files.write(m3u.toPath(), ("#EXTM3U\n#EXTINF:-1 tvg-id=\"n1\" tvg-logo=\"http://l/1.png\",News One\nhttp://s/1.m3u8\n"
+        + "#EXTINF:-1 tvg-id=\"n2\" tvg-chno=\"50\",Sports & More\nhttp://s/2.m3u8\n").getBytes(StandardCharsets.UTF_8));
+    try {
+      Lineup lineup = new Lineup(java.util.Collections.singletonList(new Source(1, m3u.getPath(), "", "", 1)), dir);
+      lineup.refresh();
+      assertEquals(2, lineup.channels().size());
+      String epg = new String(lineup.epg(), StandardCharsets.UTF_8);
+      assertTrue(epg.contains("<channel id=\"n1\">"));
+      assertTrue(epg.contains("<display-name>50</display-name>"));
+      assertTrue(epg.contains("Sports &amp; More"));
+      assertTrue(epg.contains("<icon src=\"http://l/1.png\"/>"));
+      assertFalse(epg.contains("<programme"));
+      assertTrue(epg.trim().endsWith("</tv>"));
+    } finally {
+      for (File f : dir.listFiles()) f.delete();
+      dir.delete();
+    }
+  }
+
+  @Test
   public void failingSourceKeepsTheOthersOnAir() throws Exception {
     File dir = Files.createTempDirectory("lineup").toFile();
     File g1 = new File(dir, "one.xml");

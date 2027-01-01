@@ -89,8 +89,9 @@ tuners with guide data. Windows and Linux, with or without docker, no property-f
    channels / 75k programmes in one guide; *Refresh guide* forces SageTV's import (PRIORITY
    EXPANSION within 1 s, ~20 s import); Pluto and Roku recorded at the same time on the two
    tuners. A Roku channel the redirector does not carry (HTTP 404 at tune) ended as 0 bytes after
-   back-off retries and SageTV deleted the empty file itself. M3U-only (no guide) mode still to
-   verify.
+   back-off retries and SageTV deleted the empty file itself. M3U-only sources (0.1.10): the
+   guide gets channel-only entries (number, name, logo) so SageTV learns the channels; unit-tested,
+   no live M3U-only provider at hand.
 5. ffmpeg discovery: configured path → SageTV's own `server/ffmpeg` → Vibe FFmpeg plugin → PATH;
    AAC-in-TS playback check on SageTV clients, AC3 option if needed.
 6. Firewall note for remote mode (Windows embedded mode verified).

@@ -48,6 +48,9 @@ public final class Lineup {
           // Keep what is airing now and later; see Xmltv.append for why the past is dropped.
           Xmltv.append(body, xml, byGuideId, System.currentTimeMillis() - 10 * 60 * 1000L);
           guidePerSource.put(s.index, body.toString().getBytes(StandardCharsets.UTF_8));
+        } else {
+          // No guide: SageTV still needs the channels, which the importer only learns from the XMLTV file.
+          guidePerSource.put(s.index, Xmltv.channelsOnly(loaded).getBytes(StandardCharsets.UTF_8));
         }
       } catch (IOException | RuntimeException e) {
         if (errors.length() > 0) errors.append("; ");

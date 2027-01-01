@@ -69,6 +69,20 @@ final class Xmltv {
         + (dropped > 0 ? " (" + dropped + " already ended, dropped)" : ""));
   }
 
+  /** Channel elements (number first, then name and logo) for a source that has no guide. */
+  static String channelsOnly(java.util.List<Channel> channels) {
+    StringBuilder out = new StringBuilder();
+    for (Channel ch : channels) {
+      out.append("  <channel id=\"").append(Playlist.escape(ch.id)).append("\">\n");
+      out.append("    <display-name>").append(ch.number).append("</display-name>\n");
+      out.append("    <display-name>").append(Playlist.escape(ch.name)).append("</display-name>\n");
+      if (!ch.logo.isEmpty()) out.append("    <icon src=\"").append(Playlist.escape(ch.logo)).append("\"/>\n");
+      out.append("  </channel>\n");
+    }
+    Log.info("epg", "guide rewritten: " + channels.size() + " channels without programme data");
+    return out.toString();
+  }
+
   /** Epoch ms of the programme's stop attribute, or 0 when absent/unparseable. */
   static long stopTime(String programme) {
     Matcher m = STOP.matcher(programme);
